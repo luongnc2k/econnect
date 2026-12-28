@@ -14,6 +14,14 @@ on:
 env:
   # Push len nhanh ci/** khong co input, nen dung URL production mac dinh
   SERVER_URL: ${{ inputs.server_url || 'https://econnect-server-327836936974.asia-southeast1.run.app' }}
+  # Cau hinh Firebase (push FCM) cua project econnect-vht, luu trong GitHub Secrets
+  FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+  FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+  FCM_MESSAGING_SENDER_ID: ${{ secrets.FCM_MESSAGING_SENDER_ID }}
+  FCM_STORAGE_BUCKET: ${{ secrets.FCM_STORAGE_BUCKET }}
+  FCM_ANDROID_APP_ID: ${{ secrets.FCM_ANDROID_APP_ID }}
+  FCM_IOS_APP_ID: ${{ secrets.FCM_IOS_APP_ID }}
+  FCM_IOS_BUNDLE_ID: ${{ secrets.FCM_IOS_BUNDLE_ID }}
 
 jobs:
   android:
@@ -42,7 +50,9 @@ jobs:
         run: flutter pub get
 
       - name: Build release APK
-        run: flutter build apk --release --dart-define=SERVER_URL=$SERVER_URL
+        run: >-
+          flutter build apk --release --dart-define=SERVER_URL=$SERVER_URL
+          --dart-define=FCM_API_KEY=$FCM_API_KEY --dart-define=FCM_PROJECT_ID=$FCM_PROJECT_ID --dart-define=FCM_MESSAGING_SENDER_ID=$FCM_MESSAGING_SENDER_ID --dart-define=FCM_STORAGE_BUCKET=$FCM_STORAGE_BUCKET --dart-define=FCM_ANDROID_APP_ID=$FCM_ANDROID_APP_ID --dart-define=FCM_IOS_APP_ID=$FCM_IOS_APP_ID --dart-define=FCM_IOS_BUNDLE_ID=$FCM_IOS_BUNDLE_ID
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -73,7 +83,9 @@ jobs:
       # Build khong ky (chua co Apple Developer cert/profile). Chi xac minh build compile duoc.
       # Khi co chung chi ky, doi sang "flutter build ipa" + buoc nap cert/provisioning.
       - name: Build iOS (no codesign)
-        run: flutter build ios --release --no-codesign --dart-define=SERVER_URL=$SERVER_URL
+        run: >-
+          flutter build ios --release --no-codesign --dart-define=SERVER_URL=$SERVER_URL
+          --dart-define=FCM_API_KEY=$FCM_API_KEY --dart-define=FCM_PROJECT_ID=$FCM_PROJECT_ID --dart-define=FCM_MESSAGING_SENDER_ID=$FCM_MESSAGING_SENDER_ID --dart-define=FCM_STORAGE_BUCKET=$FCM_STORAGE_BUCKET --dart-define=FCM_ANDROID_APP_ID=$FCM_ANDROID_APP_ID --dart-define=FCM_IOS_APP_ID=$FCM_IOS_APP_ID --dart-define=FCM_IOS_BUNDLE_ID=$FCM_IOS_BUNDLE_ID
 
       # Dong goi thanh .ipa dung chuan (Payload/Runner.app) de SideStore/Sideloadly
       # tu ky bang Apple ID free. .ipa nay chua ky -> phai sideload, khong cai thang.
