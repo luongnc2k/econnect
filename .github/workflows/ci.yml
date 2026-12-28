@@ -74,6 +74,8 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Co dinh ban Flutter de CI khong vo khi Flutter stable moi ra
+          flutter-version: 3.44.9
           cache: true
 
       - name: Install Flutter dependencies
