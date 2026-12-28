@@ -1,4 +1,3 @@
-import asyncio
 import base64
 import os
 import re
@@ -8,6 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
@@ -17,6 +17,11 @@ from models.class_ import Class
 from models.notification import Notification
 from models.push_device_token import PushDeviceToken
 from models.user import User
+from notification_live_hub import (
+    NotificationLiveHub,
+    NotificationSignature,
+    load_notification_signatures,
+)
 from notification_service import (
     dispatch_due_class_starting_soon_notifications,
     serialize_notification_data,
@@ -40,6 +45,7 @@ _NOTIFICATION_WS_HEARTBEAT_SECONDS = max(
     _NOTIFICATION_WS_POLL_SECONDS,
     float((os.getenv("NOTIFICATION_WS_HEARTBEAT_SECONDS", "") or "25").strip() or "25"),
 )
+notification_live_hub = NotificationLiveHub(poll_seconds=_NOTIFICATION_WS_POLL_SECONDS)
 _LEGACY_UNDERFILLED_REASON_PATTERN = re.compile(
     r"Khong du hoc vien toi thieu truoc ([0-9]+(?:\.[0-9]+)?) gio"
 )
@@ -207,27 +213,6 @@ def _decode_cursor(cursor: str) -> tuple[datetime, str]:
     return created_at.astimezone(timezone.utc), notification_id
 
 
-def _notification_state_signature(db: Session, user_id: str) -> tuple[str | None, str | None, int]:
-    latest_notification = (
-        db.query(Notification)
-        .filter(Notification.user_id == user_id)
-        .order_by(Notification.created_at.desc(), Notification.id.desc())
-        .first()
-    )
-    unread_count = (
-        db.query(func.count(Notification.id))
-        .filter(Notification.user_id == user_id, Notification.is_read.is_(False))
-        .scalar()
-    ) or 0
-    return (
-        latest_notification.id if latest_notification else None,
-        latest_notification.created_at.astimezone(timezone.utc).isoformat()
-        if latest_notification and latest_notification.created_at
-        else None,
-        int(unread_count),
-    )
-
-
 def _dispatch_due_reminders_for_user(db: Session, user_id: str) -> None:
     notified = dispatch_due_class_starting_soon_notifications(db, target_user_id=user_id)
     if notified:
@@ -367,48 +352,52 @@ async def notifications_websocket(websocket: WebSocket):
         await websocket.close(code=4401, reason="Invalid auth token")
         return
 
-    await websocket.accept()
     user_id = auth_context["uid"]
-    last_signature: tuple[str | None, str | None, int] | None = None
-    last_heartbeat_at: datetime | None = None
+    if not await run_in_threadpool(_user_exists, user_id):
+        await websocket.close(code=4401, reason="User not found")
+        return
 
+    await websocket.accept()
+    # Polling is shared across all connections of this process (see notification_live_hub).
+    # Starting-soon reminders are dispatched by the scheduler job and REST endpoints, not here.
+    queue = notification_live_hub.subscribe(user_id)
     try:
-        while True:
-            db = SessionLocal()
-            try:
-                _get_user_or_404(db, user_id)
-                notified = dispatch_due_class_starting_soon_notifications(
-                    db,
-                    target_user_id=user_id,
-                )
-                if notified:
-                    db.commit()
-                else:
-                    db.rollback()
-                signature = _notification_state_signature(db, user_id)
-            finally:
-                db.close()
+        initial = await run_in_threadpool(load_notification_signatures, [user_id])
+        last_signature = initial[user_id]
+        await _send_notifications_changed(websocket, last_signature)
+        last_heartbeat_at = _now()
 
+        while True:
+            signature = await queue.get()
             if signature != last_signature:
-                await websocket.send_json(
-                    {
-                        "type": "notifications_changed",
-                        "unread_count": signature[2],
-                        "latest_notification_id": signature[0],
-                    }
-                )
+                await _send_notifications_changed(websocket, signature)
                 last_signature = signature
                 last_heartbeat_at = _now()
-            elif (
-                last_heartbeat_at is None
-                or (_now() - last_heartbeat_at).total_seconds() >= _NOTIFICATION_WS_HEARTBEAT_SECONDS
-            ):
+            elif (_now() - last_heartbeat_at).total_seconds() >= _NOTIFICATION_WS_HEARTBEAT_SECONDS:
                 await websocket.send_json({"type": "heartbeat"})
                 last_heartbeat_at = _now()
-
-            await asyncio.sleep(_NOTIFICATION_WS_POLL_SECONDS)
     except WebSocketDisconnect:
         return
+    finally:
+        notification_live_hub.unsubscribe(user_id, queue)
+
+
+def _user_exists(user_id: str) -> bool:
+    db = SessionLocal()
+    try:
+        return db.query(User.id).filter(User.id == user_id).first() is not None
+    finally:
+        db.close()
+
+
+async def _send_notifications_changed(websocket: WebSocket, signature: NotificationSignature) -> None:
+    await websocket.send_json(
+        {
+            "type": "notifications_changed",
+            "unread_count": signature[2],
+            "latest_notification_id": signature[0],
+        }
+    )
 
 
 @router.post("/push-tokens", response_model=PushTokenResponse)

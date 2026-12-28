@@ -88,6 +88,7 @@ async def lifespan(_: FastAPI):
     try:
         yield
     finally:
+        await notifications.notification_live_hub.shutdown()
         stop_event.set()
         if job_runner_task is not None:
             job_runner_task.cancel()

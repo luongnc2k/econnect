@@ -18,6 +18,43 @@ def sync_schema(engine: Engine) -> None:
     _ensure_notifications_table(engine)
     _ensure_push_device_tokens_table(engine)
     _ensure_user_google_columns(engine)
+    _ensure_performance_indexes(engine)
+
+
+_PERFORMANCE_INDEXES = {
+    "notifications": [
+        "CREATE INDEX IF NOT EXISTS ix_notifications_user_created "
+        "ON notifications (user_id, created_at DESC, id DESC)",
+        "CREATE INDEX IF NOT EXISTS ix_notifications_user_unread "
+        "ON notifications (user_id) WHERE is_read = false",
+    ],
+    "classes": [
+        "CREATE INDEX IF NOT EXISTS ix_classes_status_start ON classes (status, start_time)",
+        "CREATE INDEX IF NOT EXISTS ix_classes_teacher_start ON classes (teacher_id, start_time)",
+    ],
+    "bookings": [
+        # (class_id, student_id) is already covered by uq_booking_class_student.
+        "CREATE INDEX IF NOT EXISTS ix_bookings_student ON bookings (student_id)",
+    ],
+    "payments": [
+        "CREATE INDEX IF NOT EXISTS ix_payments_booking ON payments (booking_id)",
+        "CREATE INDEX IF NOT EXISTS ix_payments_class ON payments (class_id)",
+        "CREATE INDEX IF NOT EXISTS ix_payments_provider_order ON payments (provider_order_id)",
+    ],
+    "tutor_reviews": [
+        "CREATE INDEX IF NOT EXISTS ix_tutor_reviews_teacher ON tutor_reviews (teacher_id)",
+    ],
+}
+
+
+def _ensure_performance_indexes(engine: Engine) -> None:
+    existing_tables = set(inspect(engine).get_table_names())
+    with engine.begin() as connection:
+        for table_name, statements in _PERFORMANCE_INDEXES.items():
+            if table_name not in existing_tables:
+                continue
+            for statement in statements:
+                connection.execute(text(statement))
 
 
 def _ensure_user_google_columns(engine: Engine) -> None:
