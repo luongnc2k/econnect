@@ -46,6 +46,9 @@ jobs:
 
       # Ban desktop de chay thu tren Windows: khong co push FCM va Google Sign-In
       - name: Build Windows
+        env:
+          # Firebase C++ SDK khai bao cmake_minimum_required qua cu cho CMake 4
+          CMAKE_POLICY_VERSION_MINIMUM: "3.5"
         run: flutter build windows --release --dart-define=SERVER_URL=$SERVER_URL
 
       - name: Upload Windows artifact
