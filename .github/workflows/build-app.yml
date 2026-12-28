@@ -1,0 +1,92 @@
+name: Build App
+
+on:
+  push:
+    branches:
+      - "ci/**"
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "SERVER_URL truyen vao app luc build"
+        required: true
+        default: "https://econnect-server-327836936974.asia-southeast1.run.app"
+
+env:
+  # Push len nhanh ci/** khong co input, nen dung URL production mac dinh
+  SERVER_URL: ${{ inputs.server_url || 'https://econnect-server-327836936974.asia-southeast1.run.app' }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release --dart-define=SERVER_URL=$SERVER_URL
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: econnect-android-apk
+          path: client/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.9
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Build khong ky (chua co Apple Developer cert/profile). Chi xac minh build compile duoc.
+      # Khi co chung chi ky, doi sang "flutter build ipa" + buoc nap cert/provisioning.
+      - name: Build iOS (no codesign)
+        run: flutter build ios --release --no-codesign --dart-define=SERVER_URL=$SERVER_URL
+
+      # Dong goi thanh .ipa dung chuan (Payload/Runner.app) de SideStore/Sideloadly
+      # tu ky bang Apple ID free. .ipa nay chua ky -> phai sideload, khong cai thang.
+      - name: Package unsigned .ipa
+        run: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          zip -ry econnect-unsigned.ipa Payload
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: econnect-ios-unsigned
+          path: client/build/ios/iphoneos/econnect-unsigned.ipa
+          if-no-files-found: error
