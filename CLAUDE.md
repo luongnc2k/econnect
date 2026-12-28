@@ -67,7 +67,7 @@ Run-time config is passed via `--dart-define`:
 
 Feature-first under `lib/`: `core/` (theme, router, network, providers, localization, shared widgets) and `features/<feature>/{model,repositories,viewmodel,view}`. Several features have their own `README.md` describing their flow.
 
-- **State:** Riverpod, mostly `@riverpod` code-gen (`*.g.dart` files are committed).
+- **State:** Riverpod, mostly `@riverpod` code-gen (`*.g.dart` files are committed). `pubspec.lock` is gitignored, so Riverpod packages are pinned exactly (3.2.1 / annotation 4.0.2 / generator 4.0.3) to match the committed generated code, and CI pins Flutter 3.44.9. Upgrading Riverpod (3.3+ changed `runBuild` to return `WhenComplete`) requires re-running build_runner.
 - **HTTP:** shared `Dio` from `core/network/dio_provider.dart` (base URL from `ServerConstant`). Repositories return `Either<AppFailure, T>` (`fpdart`), which viewmodels unwrap.
 - **Auth:** token in `SharedPreferences` under `x-auth-token`, sent as the `x-auth-token` header. `main.dart` restores the session through `GET /auth/`. Global user is `CurrentUserNotifier`. Google sign-in uses `POST /auth/google`.
 - **Routing:** `go_router`, all routes in `core/router/app_router.dart`. See [`docs/routing.md`](docs/routing.md) before adding screens.
