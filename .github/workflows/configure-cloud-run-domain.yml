@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 env:
-  PROJECT_ID: econnect-prod
+  PROJECT_ID: econnect-vht
   REGION: asia-southeast1
   SERVICE: econnect-server
   DOMAIN: api.econnect.vn

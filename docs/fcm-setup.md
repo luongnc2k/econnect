@@ -8,7 +8,7 @@ Toan bo code FCM da co san o client (`client/lib/features/notifications/push/`) 
 
 Vao https://console.firebase.google.com/.
 
-1. **Tao project** moi (vi du `econnect-prod`). Co the bat Google Analytics tuy chon.
+1. **Tao project** moi (vi du `econnect-vht`). Co the bat Google Analytics tuy chon.
 2. **Add Android app**:
    - Package name: `com.example.client` (xem `client/android/app/build.gradle.kts:30`).
    - Tai `google-services.json`.
@@ -50,12 +50,12 @@ Vao https://console.firebase.google.com/.
 | Bien | Lay tu | Vi du |
 | --- | --- | --- |
 | `FCM_API_KEY` | `google-services.json → client[0].api_key[0].current_key` (Android) hoac plist `API_KEY` (iOS) | `AIzaSy...` |
-| `FCM_PROJECT_ID` | `project_info.project_id` | `econnect-prod` |
+| `FCM_PROJECT_ID` | `project_info.project_id` | `econnect-vht` |
 | `FCM_MESSAGING_SENDER_ID` | `project_info.project_number` | `1234567890` |
 | `FCM_ANDROID_APP_ID` | `client[0].client_info.mobilesdk_app_id` | `1:1234567890:android:abc...` |
 | `FCM_IOS_APP_ID` | plist `GOOGLE_APP_ID` | `1:1234567890:ios:def...` |
 | `FCM_IOS_BUNDLE_ID` | plist `BUNDLE_ID` | `com.example.client` |
-| `FCM_STORAGE_BUCKET` | `project_info.storage_bucket` (Android) hoac plist `STORAGE_BUCKET` | `econnect-prod.appspot.com` |
+| `FCM_STORAGE_BUCKET` | `project_info.storage_bucket` (Android) hoac plist `STORAGE_BUCKET` | `econnect-vht.appspot.com` |
 
 ## 5. Server — Application Default Credentials (keyless)
 
@@ -71,15 +71,15 @@ Thu tu fallback trong `_firebase_credentials()` (`server/push_notification_servi
 
 ```bash
 # 1. Cap role gui FCM cho runtime SA cua Cloud Run
-gcloud projects add-iam-policy-binding econnect-prod \
-  --member="serviceAccount:econnect-server@econnect-prod.iam.gserviceaccount.com" \
+gcloud projects add-iam-policy-binding econnect-vht \
+  --member="serviceAccount:econnect-server@econnect-vht.iam.gserviceaccount.com" \
   --role="roles/firebasecloudmessaging.admin"
 
 # 2. Set project id cho firebase_admin biet target project
 gcloud run services update econnect-server \
-  --project=econnect-prod \
+  --project=econnect-vht \
   --region=asia-southeast1 \
-  --update-env-vars=FCM_PROJECT_ID=econnect-prod
+  --update-env-vars=FCM_PROJECT_ID=econnect-vht
 ```
 
 (`GOOGLE_CLOUD_PROJECT` cung duoc Cloud Run auto-set, nhung dat them `FCM_PROJECT_ID` cho ro y do va de override.)
@@ -95,7 +95,7 @@ pip install -r requirements.txt        # bao dam firebase-admin co trong venv
 gcloud auth application-default login
 
 # Smoke test
-FCM_PROJECT_ID=econnect-prod python -c "
+FCM_PROJECT_ID=econnect-vht python -c "
 import push_notification_service as p
 print('fcm_is_enabled() =', p.fcm_is_enabled())
 "
@@ -104,12 +104,12 @@ print('fcm_is_enabled() =', p.fcm_is_enabled())
 
 Khi chay `uvicorn` o local, them vao `server/.env`:
 ```
-FCM_PROJECT_ID=econnect-prod
+FCM_PROJECT_ID=econnect-vht
 ```
 
 ## 6. Verification end-to-end
 
-1. **Server**: chay `uvicorn main:app --reload` sau khi set `FCM_PROJECT_ID=econnect-prod` va da `gcloud auth application-default login`. Smoke check `fcm_is_enabled()` → `True`.
+1. **Server**: chay `uvicorn main:app --reload` sau khi set `FCM_PROJECT_ID=econnect-vht` va da `gcloud auth application-default login`. Smoke check `fcm_is_enabled()` → `True`.
 2. **Client token registration**:
    - Chay `./scripts/run-dev.sh`.
    - Login bang tai khoan test.
@@ -136,4 +136,4 @@ FCM_PROJECT_ID=econnect-prod
 - **Local `fcm_is_enabled() = False`**:
   - `firebase_admin = None` → chua cai package: `pip install -r requirements.txt`.
   - `firebase_admin` co nhung van False → chua `gcloud auth application-default login`, hoac tai khoan local chua co role `roles/firebasecloudmessaging.admin` tren project.
-- **Cloud Run khong gui duoc**: kiem tra `gcloud projects get-iam-policy econnect-prod --filter="bindings.members:econnect-server@*"` phai co `roles/firebasecloudmessaging.admin`.
+- **Cloud Run khong gui duoc**: kiem tra `gcloud projects get-iam-policy econnect-vht --filter="bindings.members:econnect-server@*"` phai co `roles/firebasecloudmessaging.admin`.
