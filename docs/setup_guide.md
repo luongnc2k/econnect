@@ -198,7 +198,7 @@ flutter run --dart-define=SERVER_URL=http://<LAN_IP_CUA_MAY_DEV>:8000
 
 # Build release trỏ vào Cloud Run production
 flutter build apk --release \
-  --dart-define=SERVER_URL=https://econnect-server-6uhpsgm7fq-as.a.run.app
+  --dart-define=SERVER_URL=https://econnect-server-327836936974.asia-southeast1.run.app
 ```
 
 Điểm quan trọng:
@@ -216,13 +216,13 @@ Không cần chạy backend local và không cần dùng file `server/.env` loca
 Hiện tại nên ưu tiên Cloud Run direct URL cho tới khi custom domain `api.econnect.vn` được map đúng:
 
 ```text
-https://econnect-server-6uhpsgm7fq-as.a.run.app
+https://econnect-server-327836936974.asia-southeast1.run.app
 ```
 
 Trước khi chạy app, kiểm tra URL backend thật:
 
 ```powershell
-curl.exe https://econnect-server-6uhpsgm7fq-as.a.run.app/health/live
+curl.exe https://econnect-server-327836936974.asia-southeast1.run.app/health/live
 ```
 
 Kết quả đúng phải là JSON của FastAPI, ví dụ có các field `status`, `app_env`, `payment_gateway_mode`.
@@ -235,21 +235,21 @@ cd client
 flutter pub get
 
 # Desktop / emulator / máy thật ở chế độ debug
-flutter run --dart-define=SERVER_URL=https://econnect-server-6uhpsgm7fq-as.a.run.app
+flutter run --dart-define=SERVER_URL=https://econnect-server-327836936974.asia-southeast1.run.app
 
 # Chọn thiết bị cụ thể
 flutter devices
-flutter run -d <DEVICE_ID> --dart-define=SERVER_URL=https://econnect-server-6uhpsgm7fq-as.a.run.app
+flutter run -d <DEVICE_ID> --dart-define=SERVER_URL=https://econnect-server-327836936974.asia-southeast1.run.app
 
 # Test gần giống bản phát hành trên máy thật
-flutter run --release -d <DEVICE_ID> --dart-define=SERVER_URL=https://econnect-server-6uhpsgm7fq-as.a.run.app
+flutter run --release -d <DEVICE_ID> --dart-define=SERVER_URL=https://econnect-server-327836936974.asia-southeast1.run.app
 ```
 
 Build APK release trỏ Cloud Run:
 
 ```powershell
 cd client
-flutter build apk --release --dart-define=SERVER_URL=https://econnect-server-6uhpsgm7fq-as.a.run.app
+flutter build apk --release --dart-define=SERVER_URL=https://econnect-server-327836936974.asia-southeast1.run.app
 adb install -r build\app\outputs\flutter-apk\app-release.apk
 ```
 
