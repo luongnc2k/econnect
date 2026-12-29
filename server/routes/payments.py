@@ -192,6 +192,22 @@ def _get_class_or_404(db: Session, class_id: str, for_update: bool = False) -> C
     return cls
 
 
+def _lock_class_then_booking(db: Session, booking_id: str) -> tuple[Optional[Class], Optional[Booking]]:
+    """Khoa theo cung thu tu voi xac nhan thanh toan (class -> booking) de tranh deadlock."""
+    booking_ref = db.query(Booking.class_id).filter(Booking.id == booking_id).first()
+    if not booking_ref:
+        return None, None
+    cls = _get_class_or_404(db, booking_ref.class_id, for_update=True)
+    booking = (
+        db.query(Booking)
+        .filter(Booking.id == booking_id)
+        .with_for_update()
+        .populate_existing()
+        .first()
+    )
+    return cls, booking
+
+
 def _get_payment_by_reference_or_order_id(db: Session, reference: str) -> Optional[Payment]:
     payment = db.query(Payment).filter(Payment.transaction_ref == reference).first()
     if payment:
@@ -1686,11 +1702,10 @@ def retry_student_refund_payout(
     _require_role(admin, {"admin"})
 
     now = _now()
-    booking = db.query(Booking).filter(Booking.id == booking_id).with_for_update().populate_existing().first()
-    if not booking:
+    cls, booking = _lock_class_then_booking(db, booking_id)
+    if not booking or not cls:
         raise HTTPException(status_code=404, detail="Khong tim thay booking")
 
-    cls = _get_class_or_404(db, booking.class_id, for_update=True)
     refund_reason = booking.cancel_reason or cls.cancellation_reason or "Lop hoc bi huy"
     if booking.status != "refunded" or booking.escrow_status != "refunded":
         raise HTTPException(
@@ -1845,13 +1860,12 @@ def create_complaint(
     student = _get_user_or_404(db, user_dict["uid"])
     _require_role(student, {"student"})
 
-    booking = db.query(Booking).filter(Booking.id == booking_id).with_for_update().populate_existing().first()
-    if not booking:
+    cls, booking = _lock_class_then_booking(db, booking_id)
+    if not booking or not cls:
         raise HTTPException(status_code=404, detail="Khong tim thay booking")
     if booking.student_id != student.id:
         raise HTTPException(status_code=403, detail="Ban khong the khieu nai booking nay")
 
-    cls = _get_class_or_404(db, booking.class_id, for_update=True)
     complaint_deadline = cls.end_time + timedelta(hours=2)
     if _now() > complaint_deadline:
         raise HTTPException(status_code=400, detail="Da qua han 2 gio de gui khieu nai")
@@ -1883,13 +1897,12 @@ def resolve_complaint(
     admin = _get_user_or_404(db, user_dict["uid"])
     _require_role(admin, {"admin"})
 
-    booking = db.query(Booking).filter(Booking.id == body.booking_id).with_for_update().populate_existing().first()
-    if not booking:
+    cls, booking = _lock_class_then_booking(db, body.booking_id)
+    if not booking or not cls:
         raise HTTPException(status_code=404, detail="Khong tim thay booking")
     if booking.complaint_status != "open":
         raise HTTPException(status_code=400, detail="Booking nay khong co khieu nai dang mo")
 
-    cls = _get_class_or_404(db, booking.class_id, for_update=True)
     payment = db.query(Payment).filter(Payment.booking_id == booking.id, Payment.payment_type == "tuition").first()
 
     if body.is_valid:
@@ -1903,7 +1916,6 @@ def resolve_complaint(
                 body.note or "Admin xac nhan khieu nai hop le",
                 cls=cls,
             )
-        cls.tutor_payout_status = "withheld"
     else:
         booking.complaint_status = "resolved_rejected"
         booking.complaint_reason = body.note or booking.complaint_reason
@@ -1914,8 +1926,10 @@ def resolve_complaint(
     open_disputes = _count_open_disputes(db, cls.id)
     cls.has_active_dispute = open_disputes > 0
     if open_disputes == 0 and cls.tutor_payout_status == "on_hold":
-        cls.has_active_dispute = False
-        cls.tutor_payout_status = "pending"
+        # Khieu nai hop le chi hoan tien booking do; hoc phi con giu cua cac hoc
+        # vien khac van chi cho gia su. Khong con gi de chi -> withheld.
+        db.flush()
+        cls.tutor_payout_status = "pending" if _held_booking_rows_for_class(db, cls.id) else "withheld"
 
     _sync_class_participants(db, cls.id)
     resolution_note = body.note or booking.complaint_reason
