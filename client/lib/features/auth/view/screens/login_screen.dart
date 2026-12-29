@@ -137,17 +137,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 },
               ),
 
-              const SizedBox(height: 15),
-
-              GoogleSignInButton(
-                label: strings.googleSignIn,
-                onTap: () async {
-                  _handledLoginRoute = false;
-                  await ref
-                      .read(authViewModelProvider.notifier)
-                      .loginWithGoogle();
-                },
-              ),
+              if (GoogleSignInButton.isSupported) ...[
+                const SizedBox(height: 15),
+                GoogleSignInButton(
+                  label: strings.googleSignIn,
+                  onTap: () async {
+                    _handledLoginRoute = false;
+                    await ref
+                        .read(authViewModelProvider.notifier)
+                        .loginWithGoogle();
+                  },
+                ),
+              ],
 
               const SizedBox(height: 25),
 

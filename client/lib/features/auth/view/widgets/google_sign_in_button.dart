@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class GoogleSignInButton extends StatelessWidget {
@@ -9,6 +10,14 @@ class GoogleSignInButton extends StatelessWidget {
     required this.onTap,
     this.label = 'Sign in with Google',
   });
+
+  /// Plugin google_sign_in chi ho tro Android, iOS, macOS va web.
+  /// Tren Windows/Linux man hinh an nut nay.
+  static bool get isSupported =>
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.macOS;
 
   @override
   Widget build(BuildContext context) {

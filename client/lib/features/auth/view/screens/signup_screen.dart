@@ -166,15 +166,17 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   }
                 },
               ),
-              const SizedBox(height: 15),
-              GoogleSignInButton(
-                label: strings.googleSignUp,
-                onTap: () async {
-                  await ref
-                      .read(authViewModelProvider.notifier)
-                      .loginWithGoogle(role: selectedRole, allowSignup: true);
-                },
-              ),
+              if (GoogleSignInButton.isSupported) ...[
+                const SizedBox(height: 15),
+                GoogleSignInButton(
+                  label: strings.googleSignUp,
+                  onTap: () async {
+                    await ref
+                        .read(authViewModelProvider.notifier)
+                        .loginWithGoogle(role: selectedRole, allowSignup: true);
+                  },
+                ),
+              ],
               const SizedBox(height: 20),
               GestureDetector(
                 onTap: () {
