@@ -312,16 +312,41 @@ pending → (payment success) → confirmed → (class ends) → completed
 ### notifications
 | Cột | Kiểu | Ghi chú |
 |---|---|---|
-| id | UUID | PK |
-| user_id | UUID | FK → users.id |
-| type | ENUM('booking','reminder','review','system') | |
-| title | VARCHAR(200) | |
+| id | TEXT (UUID) | PK |
+| user_id | TEXT | FK → users.id |
+| type | TEXT | `minimum_participants_reached`, `tutor_confirmed_teaching`, `class_starting_soon`, `class_cancelled`, `refund_issued`, `payout_updated`, `dispute_resolved` |
+| title | TEXT | |
 | body | TEXT | |
-| data | JSONB | payload linh hoạt theo từng type |
+| data | TEXT (JSON) | payload theo từng type (class_id, class_code, số tiền…) |
 | is_read | BOOLEAN | |
-| created_at | TIMESTAMP | |
+| read_at | TIMESTAMPTZ | |
+| created_at | TIMESTAMPTZ | |
 
-> `'message'` đã được bỏ khỏi ENUM, sẽ thêm lại ở v2 cùng với conversations.
+### learning_locations
+Địa điểm học do admin quản lý; gia sư chọn khi tạo lớp, thông tin được sao chép vào `classes.location_*`.
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| id | TEXT | PK, dạng slug (vd. `hn-cafe-highlands-cau-giay`) |
+| name | VARCHAR(150) | |
+| address | TEXT | |
+| latitude, longitude | NUMERIC | tùy chọn |
+| notes | TEXT | |
+| is_active | BOOLEAN | tắt thì không còn chọn được |
+| created_at, updated_at | TIMESTAMPTZ | |
+
+### push_device_tokens
+Token FCM của từng thiết bị, đăng ký khi đăng nhập và hủy khi đăng xuất.
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| id | TEXT | PK |
+| user_id | TEXT | FK → users.id, có index |
+| token | TEXT | UNIQUE |
+| platform | VARCHAR(20) | `android`, `ios`, `web`, `unknown` |
+| device_label | VARCHAR(120) | |
+| is_active | BOOLEAN | |
+| last_seen_at, created_at, updated_at | TIMESTAMPTZ | |
 
 ---
 

@@ -28,7 +28,13 @@ Local Postgres: `postgres` / `123456a@`, database `econnect`. pgAdmin: `admin@ex
 
 | Doc | Read when |
 |---|---|
-| `docs/routing.md` | adding or changing client screens/routes |
+| `docs/README.md` | doc map, SDLC phases, which docs to update with a change |
+| `docs/srs.md` | requirements (FR-/NFR-/BR- IDs) and business rules |
+| `docs/hld.md`, `docs/dld.md` | architecture; API catalogue, state machines, jobs, config |
+| `docs/features/fNN-*.md` | one feature's flows, screens, APIs, acceptance criteria |
+| `docs/ui-design.md` | colors, type, components, WCAG rules |
+| `docs/test-plan.md` | test levels, manual cases, traceability |
+| `docs/routing.md`, `docs/erd.md` | client routes; database tables |
 | `docs/deploy-gcp.md` | anything about production (GCP project `econnect-vht`): Cloud Run, Cloud SQL, secrets, Scheduler |
 | `docs/scaling-roadmap.md` | capacity, pool sizes, instance counts |
 | `docs/production-checklist.md` | release readiness |

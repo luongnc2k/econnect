@@ -330,7 +330,7 @@ flutter run \
   --dart-define=FCM_MESSAGING_SENDER_ID=... \
   --dart-define=FCM_ANDROID_APP_ID=... \
   --dart-define=FCM_IOS_APP_ID=... \
-  --dart-define=FCM_IOS_BUNDLE_ID=com.example.client
+  --dart-define=FCM_IOS_BUNDLE_ID=vn.econnect.app
 ```
 
 Ghi chú:

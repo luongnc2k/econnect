@@ -10,10 +10,10 @@ Vao https://console.firebase.google.com/.
 
 1. **Tao project** moi (vi du `econnect-vht`). Co the bat Google Analytics tuy chon.
 2. **Add Android app**:
-   - Package name: `com.example.client` (xem `client/android/app/build.gradle.kts:30`).
+   - Package name: `vn.econnect.app` (xem `applicationId` trong `client/android/app/build.gradle.kts`).
    - Tai `google-services.json`.
 3. **Add iOS app**:
-   - Bundle ID: `com.example.client` (xem `client/ios/Runner.xcodeproj/project.pbxproj`).
+   - Bundle ID: `vn.econnect.app` (xem `client/ios/Runner.xcodeproj/project.pbxproj`).
    - Tai `GoogleService-Info.plist`.
 4. **Cloud Messaging → Apple app configuration → APNs Authentication Key**: upload `.p8` key tu Apple Developer (can Team ID + Key ID). Bat buoc neu muon push iOS production.
 5. **Project Settings → Service Accounts → Generate new private key**: tai file JSON va luu lai (chua an toan, khong commit). Day la credential server dung de goi FCM v1 API.
@@ -54,7 +54,7 @@ Vao https://console.firebase.google.com/.
 | `FCM_MESSAGING_SENDER_ID` | `project_info.project_number` | `1234567890` |
 | `FCM_ANDROID_APP_ID` | `client[0].client_info.mobilesdk_app_id` | `1:1234567890:android:abc...` |
 | `FCM_IOS_APP_ID` | plist `GOOGLE_APP_ID` | `1:1234567890:ios:def...` |
-| `FCM_IOS_BUNDLE_ID` | plist `BUNDLE_ID` | `com.example.client` |
+| `FCM_IOS_BUNDLE_ID` | plist `BUNDLE_ID` | `vn.econnect.app` |
 | `FCM_STORAGE_BUCKET` | `project_info.storage_bucket` (Android) hoac plist `STORAGE_BUCKET` | `econnect-vht.appspot.com` |
 
 ## 5. Server — Application Default Credentials (keyless)

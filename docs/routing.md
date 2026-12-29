@@ -14,11 +14,20 @@ client/lib/core/router/app_router.dart
 |---|---|---|---|
 | `login` | `/login` | `LoginScreen` | Public |
 | `signup` | `/signup` | `SignupScreen` | Public |
-| `studentHome` | `/student` | `StudentNavShell` | ✓ |
-| `classDetail` | `/student/class` | `ClassDetailScreen` | ✓ |
-| `teacherHome` | `/teacher` | `TutorNavShell` | ✓ |
-
----
+| `paymentReturn` | `/payment-return` | `PaymentReturnScreen` (deep link `econnect://payment-return`) | Public |
+| `notifications` | `/notifications` | `NotificationsScreen` | ✓ |
+| `userProfile` | `/user/:userId` | `UserProfileScreen` | ✓ |
+| `studentHome` | `/student` | `StudentNavShell` (Trang chủ, Lịch học, Buổi học, Hồ sơ) | ✓ học viên |
+| `studentSearch` | `/student/search` | `UserSearchScreen` | ✓ học viên |
+| `classDetail` | `/student/class` | `ClassDetailScreen` (`extra: ClassSession`) | ✓ học viên |
+| `studentMyProfile` / `studentEditMyProfile` | `/student/profile`, `/student/profile/edit` | `MyProfileScreen`, `EditMyProfileScreen` | ✓ học viên |
+| `studentBankSetup` | `/student/bank-setup` | `EditMyProfileScreen(requireBankSetup: true)` | ✓ |
+| `teacherHome` | `/teacher` | `TutorNavShell` (Trang chủ, Lịch dạy, Thanh toán, Hồ sơ) | ✓ gia sư |
+| `teacherCreateClass` | `/teacher/create-class` | `TeacherBankAccountGate` → `CreateClassScreen` | ✓ gia sư |
+| `teacherClassDetail` | `/teacher/class` | `TutorClassDetailScreen` (`extra: ClassSession`) | ✓ gia sư |
+| `teacherClassSummary` | `/teacher/class-summary/:classCode` | `TutorClassSummaryScreen` | ✓ gia sư |
+| `teacherMyProfile` / `teacherEditMyProfile` | `/teacher/profile`, `/teacher/profile/edit` | `MyProfileScreen`, `EditMyProfileScreen` | ✓ gia sư |
+| `teacherBankSetup` | `/teacher/bank-setup` | `EditMyProfileScreen(requireBankSetup: true)` | ✓ |
 
 ## Chặn truy cập theo xác thực
 
@@ -30,6 +39,15 @@ Chưa login  →  bất kỳ route nào  →  /login
 ```
 
 Không cần xử lý auth thủ công trong từng màn hình.
+
+Ngoài ra:
+
+```
+Gia sư vào /student/*  →  /teacher        Học viên vào /teacher/*  →  /student
+Gia sư đã có tài khoản ngân hàng vào /teacher/bank-setup  →  /teacher
+```
+
+**Tài khoản ngân hàng không chặn ở router.** Thiếu tài khoản chỉ chặn hai hành động: tạo lớp (route bọc `TeacherBankAccountGate`, hiện màn giải thích + nút mở `/teacher/bank-setup`) và đăng ký lớp (chi tiết lớp hiện thẻ yêu cầu, `push` tới `/student/bank-setup`). Màn thiết lập ngân hàng luôn thoát được: quay lại, hoặc nút đóng về trang chủ khi không có trang trước.
 
 ---
 

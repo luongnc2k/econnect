@@ -15,6 +15,7 @@ econnect/
 
 ## Tài liệu
 
+- **[Mục lục tài liệu và quy trình phát triển](docs/README.md)**: SRS, HLD, DLD, đặc tả tính năng, thiết kế giao diện, kế hoạch kiểm thử
 - [Tương tác admin với hệ thống](docs/admin-operations.md)
 - [Deploy server lên Google Cloud](docs/deploy-gcp.md)
 - [Checklist production](docs/production-checklist.md)
@@ -160,7 +161,7 @@ flutter run \
   --dart-define=FCM_MESSAGING_SENDER_ID=... \
   --dart-define=FCM_ANDROID_APP_ID=... \
   --dart-define=FCM_IOS_APP_ID=... \
-  --dart-define=FCM_IOS_BUNDLE_ID=com.example.client
+  --dart-define=FCM_IOS_BUNDLE_ID=vn.econnect.app
 ```
 
 Chi tiet setup app local voi backend Google Cloud xem `docs/setup_guide.md`, muc `8.1`.
