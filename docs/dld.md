@@ -36,7 +36,9 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 ### 2.3 Lớp học `/classes`
 | Method | Đường dẫn | Vai trò | Chức năng | Yêu cầu |
 |---|---|---|---|---|
-| GET | `/classes/upcoming` | U | Lớp sắp diễn ra (lọc chủ đề) | FR-DISC-01 |
+| GET | `/classes/upcoming` | U | Lớp sắp diễn ra. Tham số: `q`, `topic` (nhiều, cách bởi dấu phẩy), `level`, `date_from`, `date_to` (YYYY-MM-DD, giờ VN), `time_of_day` (`morning,afternoon,evening`), `district`, `price_min`, `price_max` (học phí mỗi học viên), `hide_full`, `sort` (`soonest`, `price_asc`, `rating_desc`, `almost_full`), `limit` (≤ 100, mặc định 20), `offset`. Lớp đã đủ luôn xếp sau lớp còn chỗ (trừ `soonest`: xếp sau trong cùng thời điểm) | FR-DISC-01, 05..08 |
+| GET | `/classes/filter-options` | U | Chủ đề kèm số lớp, danh sách quận, trình độ | FR-DISC-07 |
+| POST / DELETE | `/classes/{class_id}/waitlist` | S | Bật/tắt Báo tôi khi có chỗ. POST chỉ cho lớp `scheduled`, chưa bắt đầu, đã đủ, học viên chưa đăng ký; trả `{class_id, in_waitlist, waitlist_count}` | FR-BOOK-07 |
 | GET | `/classes/by-code/{class_code}` | U | Tra lớp theo mã | FR-DISC-03 |
 | GET | `/classes/{class_id}` | U | Chi tiết lớp | FR-DISC-04 |
 | GET | `/classes/{class_id}/my-booking-status` | S | Trạng thái đăng ký của tôi | FR-BOOK-04 |
@@ -111,7 +113,10 @@ Trạng thái phụ: `creation_payment_status` (`pending → paid → refund_pro
 `payment_type`: `class_creation`, `tuition` (thu); `payout` (chi gia sư), `refund_payout` (hoàn học phí), `creation_fee_refund_payout` (hoàn phí tạo lớp), `refund`.
 `status`: `pending → processing → paid | released | refunded | failed`. Mỗi giao dịch có `transaction_ref` duy nhất (tiền tố `CLS`, `OUT`, `RFC`…) để đảm bảo idempotent.
 
-### 3.4 Đồng bộ schema
+### 3.4 Trường bổ sung của `ClassResponse`
+`tuition_amount` (học phí mỗi học viên), `seats_left`, `is_full`, `location_district` (tách từ địa chỉ dạng "số nhà, Quận, Thành phố"), và theo người gọi: `is_registered`, `in_waitlist`, `waitlist_count` (người đang chờ chưa được báo). `PaymentResponse` và tra cứu giao dịch có `refund_kind = "class_full"` khi hoàn tiền vì lớp đã đủ.
+
+### 3.5 Đồng bộ schema
 Không dùng Alembic. Khi `AUTO_INIT_SCHEMA=true`: `Base.metadata.create_all` rồi `schema_sync.sync_schema()` chạy các bước `_ensure_*` idempotent (thêm cột thiếu, index hiệu năng). Thêm cột vào model có sẵn **bắt buộc** thêm bước `_ensure_*`; model mới phải được import trong `main.py` và `tests/conftest.py`.
 
 ## 4. Thiết kế module server
@@ -122,7 +127,9 @@ Không dùng Alembic. Khi `AUTO_INIT_SCHEMA=true`: `Base.metadata.create_all` r�
   - `_require_teacher_bank_account_for_class_creation` (BR-05) → 400.
   - `_require_student_bank_account_for_registration` (BR-04) → 400.
   - `_require_teacher_payout_destination` trước mọi lệnh chi cho gia sư → nếu thiếu, giao dịch `refund_failed`/`failed`, **không gọi payOS**.
-- Khóa dòng (`SELECT … FOR UPDATE`) khi xác nhận thanh toán để tránh bán vượt chỗ; vượt chỗ thì hoàn tiền tự động.
+- **Xác nhận thanh toán học phí (chống bán vượt chỗ, BR-13, BR-14):** khóa theo thứ tự `payments` → `classes` → `bookings` bằng `SELECT … FOR UPDATE` **kèm `populate_existing()`** để luôn đọc lại dòng sau khi giành được khóa (đối tượng đã có trong session sẽ không tự làm mới nếu thiếu `populate_existing`). Trong khóa: giao dịch đã ở trạng thái cuối → trả về luôn; booking đã xác nhận → trả về luôn; lớp không còn `scheduled` / chưa trả phí tạo lớp / đã đủ → hoàn tiền tự động; còn chỗ → tăng `current_participants`, booking `confirmed`, escrow `held`.
+- Đăng ký lớp đã đủ → 409 ngay, không tạo link payOS. Hai request đăng ký trùng của cùng học viên → 409 (ràng buộc duy nhất `uq_booking_class_student`).
+- `_refund_booking` của booking đang giữ chỗ, khi lớp còn `scheduled` và chưa bắt đầu: đồng bộ sĩ số và gọi `notify_waitlist_seat_available` (BR-15).
 - Kết quả chi hộ lỗi được ghi log `_log_payout_failure` và gửi thông báo cho người nhận.
 
 ### 4.2 Job định kỳ

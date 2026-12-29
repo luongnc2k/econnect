@@ -42,6 +42,7 @@ Quy tắc: dùng `Theme.of(context).colorScheme` thay cho mã màu cứng; mọi
 - **Ô nhập:** nền trắng, viền 1 px, focus 1,5 px `primary`, nhãn phía trên ô.
 - **Thanh điều hướng dưới:** cao 72, indicator `primaryContainer`, nhãn 12.
 - **Trạng thái:** luôn có chữ (StatusBadge), không chỉ chấm màu.
+- **Thẻ lớp (không ảnh bìa):** `ClassFeedCard` 220 px cho hàng ngang (chủ đề · trình độ, tên lớp 2 dòng, giáo viên ★, giờ, khu vực, học phí + nhãn sĩ số) và `ClassCompactTile` một dòng cho danh sách (khối giờ/thời lượng, tên, giáo viên ★, chủ đề · khu vực, học phí + nhãn). Nhãn sĩ số `ClassSeatBadge`: `x/y học viên` xanh; cam khi còn ≤ 2 chỗ; **Đã đủ x/x** xám navy có khóa; **Đã đăng ký** xanh có dấu tích; luôn có nhãn trợ năng ("4 trên 8 học viên đã đăng ký").
 
 ## 5. Khả năng tiếp cận (WCAG 2.2 AA)
 | Tiêu chí | Cách đáp ứng | Kiểm tra |
@@ -59,4 +60,4 @@ Còn hạn chế: ô tìm kiếm và header dính có chiều cao cố định, 
 Mặc định theo hệ thống (`ThemeMode.system`); nút chuyển ở header trang chủ; lựa chọn lưu ở `SharedPreferences` khóa `theme_mode`. Chế độ tối dùng nền navy, không dùng đen tuyệt đối; màu nhấn sáng hơn và chữ trên nút chính là navy.
 
 ## 7. Màn hình đã thiết kế
-Đăng nhập, Đăng ký, Trang chủ học viên, Chi tiết lớp, Trang chủ gia sư, Tạo lớp, Hồ sơ, Thông báo. Các màn khác kế thừa theme chung.
+Đăng nhập, Đăng ký, Trang chủ học viên (hàng ngang), Buổi học (theo ngày), Bộ lọc, Chi tiết lớp (thường, đã đủ, đã đăng ký), Kết quả thanh toán khi lớp vừa đủ, Trang chủ gia sư, Tạo lớp, Hồ sơ, Thông báo. Các màn khác kế thừa theme chung.

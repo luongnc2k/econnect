@@ -1,6 +1,6 @@
 # SRS — Đặc tả yêu cầu phần mềm EConnect
 
-Phiên bản 1.0 · 30/12/2026 · Cấu trúc theo ISO/IEC/IEEE 29148. Xem quy ước mã yêu cầu ở [`README.md`](README.md).
+Phiên bản 1.1 · 30/12/2026 · Cấu trúc theo ISO/IEC/IEEE 29148. Xem quy ước mã yêu cầu ở [`README.md`](README.md).
 
 ## 1. Giới thiệu
 
@@ -95,6 +95,10 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-DISC-02 | Trang chủ hiển thị giảng viên nổi bật. | P2 |
 | FR-DISC-03 | Tìm người dùng theo tên, số điện thoại; tìm lớp theo tên hoặc mã lớp. | P1 |
 | FR-DISC-04 | Chi tiết lớp hiển thị chủ đề, trình độ, thời gian, địa điểm, sĩ số hiện tại/tối đa, học phí mỗi học viên, gia sư, tài liệu, ảnh đại diện học viên đã đăng ký. | P1 |
+| FR-DISC-05 | Thẻ lớp khi lướt chỉ hiện thông tin cơ bản, không có ảnh bìa: chủ đề và trình độ, tên lớp, tên giáo viên và số sao, thời gian, khu vực, học phí, nhãn sĩ số `x/y học viên` (hoặc **Đã đủ x/x**, **Đã đăng ký**). Chi tiết đầy đủ ở màn Chi tiết lớp. | P1 |
+| FR-DISC-06 | Trang chủ gồm các hàng lướt ngang: Lớp của bạn hôm nay (nếu có), Sắp diễn ra, Sắp đủ người (còn ≤ 2 chỗ), Theo chủ đề (kèm số lớp), Cuối tuần này; chỉ gồm lớp còn chỗ. Bấm một chủ đề hoặc "Xem tất cả" mở tab Buổi học đã lọc sẵn. | P1 |
+| FR-DISC-07 | Tab Buổi học: tìm theo tên lớp, chủ đề, tên gia sư hoặc mã lớp; chọn nhanh ngày (Tất cả, Hôm nay, Ngày mai, Cuối tuần, Chọn ngày); bộ lọc chủ đề (nhiều), trình độ, khung giờ (Sáng/Chiều/Tối), khu vực (quận), khoảng học phí, ẩn lớp đã đủ; sắp xếp Sớm nhất, Học phí thấp, Đánh giá cao, Sắp đủ người; nhóm theo ngày; tải thêm 20 lớp mỗi lần khi cuộn. | P1 |
+| FR-DISC-08 | Lớp đã đủ vẫn hiển thị trong tab Buổi học (thẻ nhạt, xếp cuối mỗi ngày/cuối danh sách) để học viên theo dõi, trừ khi bật "Ẩn lớp đã đủ". | P2 |
 
 ### 3.4 Đăng ký và thanh toán học phí (BOOK)
 
@@ -105,6 +109,9 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-BOOK-03 | Học viên tiếp tục giao dịch đang chờ thay vì tạo giao dịch mới. | P2 |
 | FR-BOOK-04 | Học viên xem trạng thái đăng ký của mình với từng lớp. | P1 |
 | FR-BOOK-05 | Học viên xem lịch học: sắp học và đã học. | P1 |
+| FR-BOOK-06 | Lớp đã đủ: nút đăng ký bị thay bằng thông báo "Lớp đã đủ x/x học viên"; server từ chối tạo giao dịch (409). Học viên đã có tên trong lớp thấy trạng thái "Bạn đã đăng ký" thay vì "đã đủ". | P1 |
+| FR-BOOK-07 | **Báo tôi khi có chỗ:** học viên bật/tắt nhận thông báo cho một lớp đã đủ; hiển thị số người đang chờ. Khi một chỗ được giải phóng trước giờ học, mọi người đang chờ nhận thông báo `class_seat_available`; thông báo không giữ chỗ. | P2 |
+| FR-BOOK-08 | Nếu lớp đầy trong lúc học viên đang thanh toán, màn kết quả thanh toán hiện "Lớp vừa đủ học viên", số tiền hoàn, gợi ý lớp khác còn chỗ; học viên nhận thông báo hoàn tiền có ghi lý do. | P1 |
 
 ### 3.5 Tạo và quản lý lớp của gia sư (CLS)
 
@@ -145,7 +152,7 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-NOTI-01 | Hộp thư thông báo có phân trang con trỏ, lọc theo loại, nhóm theo ngày, đánh dấu đã đọc, xóa tất cả. | P1 |
 | FR-NOTI-02 | Số thông báo chưa đọc cập nhật gần thời gian thực qua WebSocket; app tự chuyển sang hỏi định kỳ khi mất kết nối. | P1 |
 | FR-NOTI-03 | Push FCM trên Android/iOS; app đăng ký và hủy token thiết bị khi đăng nhập/đăng xuất. | P2 |
-| FR-NOTI-04 | Các loại thông báo: đủ sĩ số tối thiểu, gia sư xác nhận dạy, sắp đến giờ học, lớp bị hủy, hoàn tiền, cập nhật chi trả, khiếu nại đã xử lý. | P1 |
+| FR-NOTI-04 | Các loại thông báo: đủ sĩ số tối thiểu, gia sư xác nhận dạy, sắp đến giờ học, lớp bị hủy, hoàn tiền, cập nhật chi trả, khiếu nại đã xử lý, lớp đang chờ có chỗ trống. | P1 |
 
 ### 3.9 Vận hành (ADM)
 
@@ -156,6 +163,7 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-ADM-03 | Job định kỳ chỉ chạy được với `x-job-secret` hoặc token admin. | P1 |
 | FR-ADM-04 | Kiểm tra sức khỏe: `/health/live`, `/health/ready` (gồm kết nối database). | P1 |
 | FR-ADM-05 | Giao diện quản trị web cho admin. | P3 · Kế hoạch |
+| FR-BOOK-09 | Học viên tự hủy đăng ký trước hạn và được hoàn tiền theo chính sách. | P2 · Kế hoạch |
 
 ## 4. Quy tắc nghiệp vụ
 
@@ -173,6 +181,9 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | BR-10 | Lớp chưa đủ sĩ số tối thiểu bị tự hủy khi còn `CANCEL_UNDERFILLED_CLASSES_HOURS` giờ trước giờ học. |
 | BR-11 | Mỗi học viên đánh giá tối đa một lần cho mỗi buổi đã thanh toán và tham gia; 0–5 sao. |
 | BR-12 | Tiền tệ duy nhất là VND; mọi số tiền lưu dạng số nguyên đồng. |
+| BR-13 | **Ưu tiên chỗ cuối:** hệ thống không giữ chỗ khi bấm đăng ký. Chỗ thuộc về thanh toán được server xác nhận trước (webhook payOS hoặc tra cứu trạng thái); các xác nhận của cùng một lớp được xử lý tuần tự bằng khóa dòng. Thanh toán đến sau khi lớp đã đủ được hoàn tiền đầy đủ tự động (`refund_kind = class_full`). |
+| BR-14 | Một giao dịch chỉ được ghi nhận một lần dù payOS gửi webhook lặp hoặc app tra cứu cùng lúc; giao dịch đã thất bại không chuyển thành thành công. |
+| BR-15 | Chỗ trống được giải phóng khi một booking đã thanh toán được hoàn tiền trước giờ học mà lớp vẫn `scheduled`; khi đó hệ thống báo danh sách chờ theo thứ tự đăng ký chờ. Học viên hiện chưa tự hủy đăng ký được (FR-BOOK-09 Kế hoạch). |
 
 ## 5. Yêu cầu phi chức năng
 

@@ -335,6 +335,19 @@ pending → (payment success) → confirmed → (class ends) → completed
 | is_active | BOOLEAN | tắt thì không còn chọn được |
 | created_at, updated_at | TIMESTAMPTZ | |
 
+### class_waitlist
+Học viên đăng ký "Báo tôi khi có chỗ" cho lớp đã đủ.
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| id | TEXT | PK |
+| class_id | TEXT | FK → classes.id, có index |
+| student_id | TEXT | FK → users.id, có index |
+| created_at | TIMESTAMPTZ | thứ tự chờ |
+| notified_at | TIMESTAMPTZ | đã được báo có chỗ; null = đang chờ |
+
+Ràng buộc: UNIQUE(class_id, student_id).
+
 ### push_device_tokens
 Token FCM của từng thiết bị, đăng ký khi đăng nhập và hủy khi đăng xuất.
 

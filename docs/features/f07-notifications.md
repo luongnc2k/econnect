@@ -13,7 +13,7 @@ Người dùng biết ngay các thay đổi quan trọng về lớp và tiền, 
 | Push FCM | Android, iOS | Không có trên Windows; iOS cần APNs key |
 
 ## Loại thông báo
-`minimum_participants_reached`, `tutor_confirmed_teaching`, `class_starting_soon`, `class_cancelled`, `refund_issued` (gồm hoàn phí tạo lớp), `payout_updated`, `dispute_resolved`. Mỗi loại có icon và màu riêng nhưng luôn kèm tiêu đề chữ (không chỉ dựa vào màu).
+`minimum_participants_reached`, `tutor_confirmed_teaching`, `class_starting_soon`, `class_cancelled`, `refund_issued` (gồm hoàn phí tạo lớp và hoàn tiền vì lớp vừa đủ, có ghi lý do), `payout_updated`, `dispute_resolved`, `class_seat_available` (lớp đang chờ có chỗ trống). Mỗi loại có icon và màu riêng nhưng luôn kèm tiêu đề chữ (không chỉ dựa vào màu).
 
 ## Luồng
 1. Chuông ở trang chủ hiển thị số chưa đọc (nhãn trợ năng "Thông báo, N chưa đọc").

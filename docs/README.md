@@ -44,3 +44,4 @@ Tài liệu là một phần của sản phẩm. Một thay đổi chỉ đượ
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
 | 1.0 | 30/12/2026 | Lập SRS, HLD, DLD, bộ đặc tả tính năng, tài liệu thiết kế giao diện và kế hoạch kiểm thử từ hiện trạng mã nguồn. |
+| 1.1 | 30/12/2026 | Khám phá lớp (thẻ không ảnh, trang chủ hàng ngang, tab Buổi học có lọc/sắp xếp/phân trang), lớp đã đủ, Báo tôi khi có chỗ, quy tắc tranh chấp chỗ cuối (BR-13..15) và sửa khóa dòng khi xác nhận thanh toán. |

@@ -59,6 +59,11 @@ Mức lỗi: **Nghiêm trọng** (mất tiền, mất dữ liệu, lộ dữ li�
 | TC-21 | UI | Bật TalkBack/VoiceOver ở trang chủ | Chuông, nút đổi giao diện, bộ lọc đọc được nhãn | P2 |
 | TC-22 | UI | Phóng chữ hệ thống 150% | Không vỡ bố cục màn chính | P2 |
 | TC-23 | F09 | Gọi job không có `x-job-secret` | Bị từ chối | P1 |
+| TC-24 | F03 | Trang chủ: bấm chủ đề trong "Theo chủ đề" | Sang tab Buổi học, chip chủ đề đang bật | P1 |
+| TC-25 | F03 | Tab Buổi học: Cuối tuần + bộ lọc Tối + Ẩn lớp đã đủ, cuộn tới cuối | Đúng điều kiện, nhóm theo ngày, tải thêm không lặp | P1 |
+| TC-26 | F04 | Mở lớp đã đủ (chưa đăng ký) | "Lớp đã đủ x/x", nút Báo tôi khi có chỗ bật/tắt được | P1 |
+| TC-27 | F04 | Hai máy cùng thanh toán chỗ cuối (sandbox/số tiền nhỏ) | Một người có chỗ; người kia thấy "Lớp vừa đủ học viên", nhận thông báo hoàn tiền | P1 |
+| TC-28 | F04 | Bấm "Đăng ký và thanh toán" hai lần thật nhanh | Chỉ một giao dịch; không lỗi 500 | P1 |
 
 ## 5. Ma trận truy vết
 
@@ -70,6 +75,8 @@ Mức lỗi: **Nghiêm trọng** (mất tiền, mất dữ liệu, lộ dữ li�
 | FR-PROF-01..03, 05 | F02 | `test_profile_integration.py`, `edit_my_profile_screen_test`, `payout_bank_*_test` | TC-05 |
 | FR-DISC-01..04 | F03 | `test_classes_integration.py`, `student_home_screen_test`, `class_search_screen_test`, `user_search_screen_test` | TC-07, TC-08 |
 | FR-BOOK-01..05, BR-02..04 | F04 | `test_payment_integration.py`, `payment_flow_test`, `student_schedule_screen_test` | TC-09, TC-10 |
+| FR-BOOK-06..08, BR-13..15 | F04 | `test_payment_race_integration.py` (2 luồng tranh chỗ cuối, phiên đọc dữ liệu cũ, xác nhận trùng, lớp đầy khi đăng ký, payout đúng số tiền), `test_class_discovery_integration.py::test_waitlist_*` | TC-26..28 |
+| FR-DISC-05..08 | F03 | `test_class_discovery_integration.py`, `class_discovery_test.dart`, `class_search_screen_test`, `student_home_screen_test` | TC-24, TC-25 |
 | FR-CLS-01..06, BR-01, 05..07 | F05 | `test_payment_integration.py::test_class_creation_requires_tutor_bank_account`, `create_class_*_test`, `teacher_bank_account_gate_test`, `tutor_*_test` | TC-11..13 |
 | FR-LIFE-01..09, BR-08..10 | F06 | `test_notification_integration.py`, `test_payout_integration.py`, `test_job_runner.py` | TC-14..16 |
 | FR-NOTI-01..04 | F07 | `test_notification_integration.py`, `notifications/*_test` | TC-17, TC-18 |
