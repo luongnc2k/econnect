@@ -1,6 +1,7 @@
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/core/router/app_router.dart';
+import 'package:client/core/theme/app_pallete.dart';
 import 'package:client/core/utils.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/view/widgets/featured_teacher_list_widget.dart';
@@ -252,58 +253,62 @@ class _TodayBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final first = classes.first;
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: cs.tertiaryContainer,
-          borderRadius: BorderRadius.circular(14),
+          color: Pallete.navy,
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: cs.tertiary.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
+                color: Pallete.navySoft,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(Icons.today_rounded, size: 20, color: cs.tertiary),
+              child: const Icon(
+                Icons.today_rounded,
+                size: 22,
+                color: Pallete.whiteColor,
+              ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      fontSize: 13,
+                    style: const TextStyle(
+                      fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: cs.onTertiaryContainer,
+                      color: Pallete.whiteColor,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     '${first.timeText} · ${first.title}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: cs.onTertiaryContainer.withValues(alpha: 0.75),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFFC9D6E8),
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(
+            const Icon(
               Icons.chevron_right_rounded,
-              size: 18,
-              color: cs.onTertiaryContainer,
+              size: 22,
+              color: Pallete.whiteColor,
             ),
           ],
         ),

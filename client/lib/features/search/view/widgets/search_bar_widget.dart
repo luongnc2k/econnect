@@ -1,5 +1,4 @@
 import 'package:client/core/localization/app_language.dart';
-import 'package:client/core/theme/app_pallete.dart';
 import 'package:flutter/material.dart';
 
 class SearchBarWidget extends StatelessWidget {
@@ -30,17 +29,18 @@ class SearchBarWidget extends StatelessWidget {
           vi: 'Tìm kiếm lớp học, giảng viên...',
         );
 
+    final cs = Theme.of(context).colorScheme;
     return Container(
-      height: 50,
+      height: 48,
       decoration: BoxDecoration(
-        color: Pallete.cardSurface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Pallete.textMuted),
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: Row(
         children: [
           const SizedBox(width: 12),
-          Icon(Icons.search, size: 20, color: Pallete.textSecondary),
+          Icon(Icons.search, size: 20, color: cs.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -48,13 +48,14 @@ class SearchBarWidget extends StatelessWidget {
               onChanged: onChanged,
               onTap: onTap,
               readOnly: readOnly,
-              style: const TextStyle(fontSize: 14, color: Pallete.textPrimary),
+              style: TextStyle(fontSize: 15, color: cs.onSurface),
               decoration: InputDecoration(
                 hintText: effectiveHintText,
-                hintStyle: const TextStyle(
-                  fontSize: 14,
-                  color: Pallete.textSecondary,
+                hintStyle: TextStyle(
+                  fontSize: 15,
+                  color: cs.onSurfaceVariant,
                 ),
+                filled: false,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -64,11 +65,11 @@ class SearchBarWidget extends StatelessWidget {
             ),
           ),
           if (onFilterTap != null) ...[
-            Container(width: 1, height: 20, color: Pallete.borderFilter),
+            Container(width: 1, height: 20, color: cs.outlineVariant),
             IconButton(
               onPressed: onFilterTap,
               icon: const Icon(Icons.tune_rounded),
-              color: Pallete.iconMedium,
+              color: cs.onSurfaceVariant,
             ),
           ] else
             const SizedBox(width: 12),
