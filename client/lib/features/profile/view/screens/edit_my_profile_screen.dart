@@ -7,6 +7,7 @@ import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/core/router/app_router.dart';
 import 'package:client/core/utils/backend_asset_url.dart';
 import 'package:client/features/auth/model/user_model.dart';
+import 'package:client/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:client/features/profile/model/payout_bank_account_verification_result.dart';
 import 'package:client/features/profile/model/payout_bank_option.dart';
 import 'package:client/features/profile/model/student_my_profile_model.dart';
@@ -964,6 +965,33 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
     }
   }
 
+  Future<void> _confirmLogout(AppStrings strings) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.text(en: 'Sign out?', vi: 'Đăng xuất?')),
+        content: Text(
+          strings.text(
+            en: 'You can add your bank account next time you sign in.',
+            vi: 'Bạn có thể bổ sung tài khoản ngân hàng ở lần đăng nhập sau.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(strings.text(en: 'Cancel', vi: 'Hủy')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(strings.text(en: 'Sign out', vi: 'Đăng xuất')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    ref.read(authViewModelProvider.notifier).logout();
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(myProfileViewModelProvider, (_, next) {
@@ -1001,11 +1029,24 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
 
     _initializeForm(profile);
 
+    // Router chi bat buoc gia su phai co tai khoan nhan tien. Hoc vien mo man
+    // nay tu chi tiet lop nen van duoc quay lai.
+    final isForcedBankSetup =
+        widget.requireBankSetup && profile is TeacherMyProfileModel;
+
     return PopScope(
-      canPop: !widget.requireBankSetup,
+      canPop: !isForcedBankSetup,
       child: Scaffold(
         appBar: AppBar(
-          automaticallyImplyLeading: !widget.requireBankSetup,
+          automaticallyImplyLeading: !isForcedBankSetup,
+          actions: [
+            if (isForcedBankSetup)
+              TextButton.icon(
+                onPressed: () => _confirmLogout(strings),
+                icon: const Icon(Icons.logout_rounded, size: 20),
+                label: Text(strings.text(en: 'Sign out', vi: 'Đăng xuất')),
+              ),
+          ],
           title: Text(
             widget.requireBankSetup
                 ? strings.text(
