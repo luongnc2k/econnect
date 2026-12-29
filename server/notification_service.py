@@ -306,7 +306,7 @@ def notify_refund_issued(
         title = "Hoàn tiền học phí đang được xử lý"
         body = (
             f"Hệ thống đã tạo yêu cầu hoàn tiền {_format_vnd_amount(amount)} "
-            f"cho lớp '{cls.title}'. Vui lòng chờ ngân hàng xử lý."
+            f"cho lớp '{cls.title}'. Lý do: {reason}. Vui lòng chờ ngân hàng xử lý."
         )
 
     return create_notification(

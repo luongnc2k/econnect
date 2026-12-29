@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import and_, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -70,7 +71,9 @@ from topic_service import ensure_topic_record
 router = APIRouter()
 logger = logging.getLogger(__name__)
 JOB_SECRET = (os.getenv("JOB_SECRET", "") or "").strip()
-CLASS_FULL_REFUND_REASON = "Lop da het cho, tu dong hoan tien oversell"
+CLASS_FULL_REFUND_REASON = "Lớp đã đủ học viên trước khi thanh toán của bạn được xác nhận"
+LEGACY_CLASS_FULL_REFUND_REASON = "Lop da het cho, tu dong hoan tien oversell"
+CLASS_FULL_DETAIL = "Lớp đã đủ học viên. Bạn có thể bật Báo tôi khi có chỗ."
 CREATION_FEE_REFUND_PAYOUT_PAYMENT_TYPE = "creation_fee_refund_payout"
 STUDENT_REFUND_PAYOUT_PAYMENT_TYPE = "refund_payout"
 EMPTY_CLASS_NO_STUDENT_REASON = "Khong co hoc vien dang ky cho buoi hoc"
@@ -179,7 +182,10 @@ def _get_user_or_404(db: Session, user_id: str) -> User:
 def _get_class_or_404(db: Session, class_id: str, for_update: bool = False) -> Class:
     query = db.query(Class).filter(Class.id == class_id)
     if for_update:
-        query = query.with_for_update()
+        # populate_existing: nap lai dong vua khoa, khong dung ban cu da co
+        # trong session (neu khong, hai thanh toan dong thoi co the cung doc
+        # si so cu va cung duoc nhan cho cuoi).
+        query = query.with_for_update().populate_existing()
     cls = query.first()
     if not cls:
         raise HTTPException(status_code=404, detail="Khong tim thay lop hoc")
@@ -205,6 +211,14 @@ def _require_mock_payment_routes_enabled() -> None:
         raise HTTPException(status_code=404, detail="Mock payment routes da bi tat trong moi truong nay")
 
 
+def _refund_kind(payment: Payment) -> Optional[str]:
+    if payment.status == "refunded" and (payment.failure_reason or "").startswith(
+        (CLASS_FULL_REFUND_REASON, LEGACY_CLASS_FULL_REFUND_REASON)
+    ):
+        return "class_full"
+    return None
+
+
 def _serialize_payment(
     payment: Payment,
     cls: Optional[Class] = None,
@@ -226,12 +240,7 @@ def _serialize_payment(
         escrow_status=booking.escrow_status if booking else None,
         message=message,
         paid_at=payment.paid_at,
-        refund_kind=(
-            "class_full"
-            if payment.status == "refunded"
-            and (payment.failure_reason or "").startswith(CLASS_FULL_REFUND_REASON)
-            else None
-        ),
+        refund_kind=_refund_kind(payment),
     )
 
 
@@ -241,7 +250,11 @@ def _payment_status_message(payment: Payment) -> str:
         "processing": "Giao dich dang duoc xu ly",
         "paid": "Thanh toan thanh cong",
         "released": "Tien escrow da duoc chuyen cho tutor",
-        "refunded": "Giao dich da duoc hoan tien",
+        "refunded": (
+            CLASS_FULL_REFUND_REASON
+            if _refund_kind(payment) == "class_full"
+            else "Giao dich da duoc hoan tien"
+        ),
         "failed": payment.failure_reason or "Thanh toan that bai",
         "disputed": "Giao dich dang bi khiem giu do co khieu nai",
     }
@@ -327,6 +340,7 @@ def _serialize_transaction_status(
         class_status=cls.status if cls else None,
         message=_payment_status_message(payment),
         paid_at=payment.paid_at,
+        refund_kind=_refund_kind(payment),
     )
 
 
@@ -926,6 +940,13 @@ def _process_payment_result(
     payment = _get_payment_by_reference_or_order_id(db, transaction_ref)
     if not payment:
         raise HTTPException(status_code=404, detail="Khong tim thay giao dich")
+    payment = (
+        db.query(Payment)
+        .filter(Payment.id == payment.id)
+        .with_for_update()
+        .populate_existing()
+        .first()
+    )
 
     cls = _get_class_or_404(db, payment.class_id) if payment.class_id else None
     booking = db.query(Booking).filter(Booking.id == payment.booking_id).first() if payment.booking_id else None
@@ -979,7 +1000,7 @@ def _process_payment_result(
             raise HTTPException(status_code=500, detail="Booking thanh toan khong hop le")
 
         locked_class = _get_class_or_404(db, cls.id, for_update=True)
-        locked_booking = db.query(Booking).filter(Booking.id == booking.id).with_for_update().first()
+        locked_booking = db.query(Booking).filter(Booking.id == booking.id).with_for_update().populate_existing().first()
         if not locked_booking:
             raise HTTPException(status_code=500, detail="Booking khong ton tai")
 
@@ -1156,6 +1177,8 @@ def create_join_payment_request(
         raise HTTPException(status_code=400, detail="Lop hoc da bat dau, khong the dang ky moi")
     if cls.teacher_id == student.id:
         raise HTTPException(status_code=400, detail="Tutor khong the tu dang ky lop cua minh")
+    if cls.current_participants >= cls.max_participants:
+        raise HTTPException(status_code=409, detail=CLASS_FULL_DETAIL)
 
     existing_booking = db.query(Booking).filter(Booking.class_id == class_id, Booking.student_id == student.id).first()
     if existing_booking and existing_booking.status in {"confirmed", "completed", "payment_pending"}:
@@ -1230,7 +1253,15 @@ def create_join_payment_request(
 
     db.add(booking)
     db.add(payment)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        # Hai request dang ky cung luc cua cung hoc vien: request sau dung lai
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Hoc vien da co giao dich dang xu ly voi lop nay",
+        ) from exc
     db.refresh(payment)
     db.refresh(booking)
 
@@ -1655,7 +1686,7 @@ def retry_student_refund_payout(
     _require_role(admin, {"admin"})
 
     now = _now()
-    booking = db.query(Booking).filter(Booking.id == booking_id).with_for_update().first()
+    booking = db.query(Booking).filter(Booking.id == booking_id).with_for_update().populate_existing().first()
     if not booking:
         raise HTTPException(status_code=404, detail="Khong tim thay booking")
 
@@ -1814,7 +1845,7 @@ def create_complaint(
     student = _get_user_or_404(db, user_dict["uid"])
     _require_role(student, {"student"})
 
-    booking = db.query(Booking).filter(Booking.id == booking_id).with_for_update().first()
+    booking = db.query(Booking).filter(Booking.id == booking_id).with_for_update().populate_existing().first()
     if not booking:
         raise HTTPException(status_code=404, detail="Khong tim thay booking")
     if booking.student_id != student.id:
@@ -1852,7 +1883,7 @@ def resolve_complaint(
     admin = _get_user_or_404(db, user_dict["uid"])
     _require_role(admin, {"admin"})
 
-    booking = db.query(Booking).filter(Booking.id == body.booking_id).with_for_update().first()
+    booking = db.query(Booking).filter(Booking.id == body.booking_id).with_for_update().populate_existing().first()
     if not booking:
         raise HTTPException(status_code=404, detail="Khong tim thay booking")
     if booking.complaint_status != "open":

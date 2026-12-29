@@ -133,3 +133,4 @@ class PaymentTransactionStatusResponse(BaseModel):
     class_status: Optional[str] = None
     message: Optional[str] = None
     paid_at: Optional[datetime] = None
+    refund_kind: Optional[str] = None
