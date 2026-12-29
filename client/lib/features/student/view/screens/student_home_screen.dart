@@ -179,7 +179,7 @@ class _EmptyClasses extends StatelessWidget {
   }
 }
 
-const double _stickyHeight = 12 + 50 + 12 + 36 + 12;
+const double _stickyHeight = 12 + SearchBarWidget.height + 12 + 36 + 12;
 
 class _StickyFilterDelegate extends SliverPersistentHeaderDelegate {
   final Color scaffoldColor;

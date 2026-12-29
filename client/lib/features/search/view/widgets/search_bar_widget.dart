@@ -2,6 +2,9 @@ import 'package:client/core/localization/app_language.dart';
 import 'package:flutter/material.dart';
 
 class SearchBarWidget extends StatelessWidget {
+  /// Chieu cao co dinh; header sticky o trang chu hoc vien tinh theo gia tri nay.
+  static const double height = 48;
+
   final TextEditingController? controller;
   final String? hintText;
   final ValueChanged<String>? onChanged;
@@ -31,7 +34,7 @@ class SearchBarWidget extends StatelessWidget {
 
     final cs = Theme.of(context).colorScheme;
     return Container(
-      height: 48,
+      height: height,
       decoration: BoxDecoration(
         color: cs.surface,
         borderRadius: BorderRadius.circular(12),
