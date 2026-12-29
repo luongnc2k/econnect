@@ -23,10 +23,49 @@ def test_payment_status_page_contains_app_return_deep_link():
     assert "Quay lại ứng dụng EConnect" in html
 
 
+def test_class_creation_requires_tutor_bank_account(client, db_session):
+    teacher_payload, teacher_signup_response = signup_user(
+        client,
+        role="teacher",
+        full_name="Teacher Without Bank",
+    )
+    assert teacher_signup_response.status_code == 201
+    teacher_token = login_user(
+        client,
+        email=teacher_payload["email"],
+        password=teacher_payload["password"],
+    ).json()["token"]
+    location = create_learning_location(db_session, name="No Bank Room", address="Ha Noi")
+    start_time = datetime.now(timezone.utc) + timedelta(days=1)
+
+    response = client.post(
+        "/payments/class-creation/request",
+        headers=auth_headers(teacher_token),
+        json={
+            "class_payload": {
+                "topic": "Business English",
+                "title": "Blocked Without Bank",
+                "level": "intermediate",
+                "location_id": location.id,
+                "start_time": start_time.isoformat(),
+                "end_time": (start_time + timedelta(hours=1)).isoformat(),
+                "min_participants": 1,
+                "max_participants": 2,
+                "price": "200000",
+            }
+        },
+    )
+
+    assert response.status_code == 400
+    assert "tai khoan ngan hang" in response.json()["detail"]
+    assert db_session.query(Class).filter(Class.title == "Blocked Without Bank").count() == 0
+
+
 def test_payment_flow_creates_class_confirms_tuition_and_restricts_transaction_access(client, db_session):
     teacher_payload, teacher_signup_response = signup_user(
         client,
         role="teacher",
+        with_bank_account=True,
         full_name="Teacher Payment",
     )
     assert teacher_signup_response.status_code == 201
@@ -225,6 +264,7 @@ def test_class_creation_request_rejects_title_longer_than_100_characters(client,
     teacher_payload, teacher_signup_response = signup_user(
         client,
         role="teacher",
+        with_bank_account=True,
         full_name="Teacher Title Limit",
     )
     assert teacher_signup_response.status_code == 201
@@ -276,6 +316,7 @@ def test_transaction_status_syncs_pending_creation_payment_from_payos(
     teacher_payload, teacher_signup_response = signup_user(
         client,
         role="teacher",
+        with_bank_account=True,
         full_name="Teacher Sync Payment",
     )
     assert teacher_signup_response.status_code == 201
@@ -364,6 +405,7 @@ def test_class_creation_payment_rejects_past_start_time(client, db_session):
     teacher_payload, teacher_signup_response = signup_user(
         client,
         role="teacher",
+        with_bank_account=True,
         full_name="Teacher Past Time",
     )
     assert teacher_signup_response.status_code == 201

@@ -584,6 +584,29 @@ def _require_student_refund_destination(student_profile: Optional[StudentProfile
     return bank_bin, account_number
 
 
+def _require_teacher_bank_account_for_class_creation(
+    teacher_profile: Optional[TeacherProfile],
+) -> None:
+    bank_bin = _resolve_teacher_bank_bin(teacher_profile) if teacher_profile else None
+    account_number = (
+        (teacher_profile.bank_account_number or "").strip() if teacher_profile else ""
+    )
+    missing_fields = []
+    if not bank_bin:
+        missing_fields.append("bank_bin")
+    if not account_number:
+        missing_fields.append("bank_account_number")
+    if missing_fields:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Gia su can cap nhat tai khoan ngan hang nhan tien "
+                "truoc khi tao lop: "
+                + ", ".join(missing_fields)
+            ),
+        )
+
+
 def _require_student_bank_account_for_registration(
     student_profile: Optional[StudentProfile],
 ) -> None:
@@ -1007,6 +1030,9 @@ def create_class_payment_request(
 ):
     teacher = _get_user_or_404(db, user_dict["uid"])
     _require_role(teacher, {"teacher"})
+    _require_teacher_bank_account_for_class_creation(
+        db.query(TeacherProfile).filter(TeacherProfile.user_id == teacher.id).first()
+    )
 
     class_data = body.class_payload
     resolved_topic = ensure_topic_record(db, class_data.topic)

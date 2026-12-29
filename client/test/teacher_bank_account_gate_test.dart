@@ -14,7 +14,7 @@ import 'package:go_router/go_router.dart';
 
 void main() {
   testWidgets(
-    'redirects teacher to bank setup when payout account is missing',
+    'teacher without payout account sees setup prompt and can open bank setup',
     (tester) async {
       final fakeRepo = _FakeMyProfileRepository(
         profile: _sampleTeacherProfile(),
@@ -24,9 +24,9 @@ void main() {
         routes: [
           GoRoute(
             path: AppRoutes.teacherHome,
-            builder: (context, state) => TeacherBankAccountGate(
-              redirectPath: AppRoutes.teacherBankSetup,
-              child: const Scaffold(body: Center(child: Text('TEACHER_HOME'))),
+            builder: (context, state) => const TeacherBankAccountGate(
+              setupPath: AppRoutes.teacherBankSetup,
+              child: Scaffold(body: Center(child: Text('CREATE_CLASS'))),
             ),
           ),
           GoRoute(
@@ -48,8 +48,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('CREATE_CLASS'), findsNothing);
+      expect(find.byKey(TeacherBankAccountGate.setupButtonKey), findsOneWidget);
+
+      await tester.tap(find.byKey(TeacherBankAccountGate.setupButtonKey));
+      await tester.pumpAndSettle();
+
       expect(find.text('BANK_SETUP'), findsOneWidget);
-      expect(find.text('TEACHER_HOME'), findsNothing);
     },
   );
 }

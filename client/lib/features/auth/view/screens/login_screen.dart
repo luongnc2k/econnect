@@ -9,8 +9,6 @@ import 'package:client/features/auth/view/widgets/auth_scroll_body.dart';
 import 'package:client/features/auth/view/widgets/custom_field.dart';
 import 'package:client/features/auth/view/widgets/google_sign_in_button.dart';
 import 'package:client/features/auth/viewmodel/auth_viewmodel.dart';
-import 'package:client/features/profile/model/teacher_my_profile_model.dart';
-import 'package:client/features/profile/viewmodel/my_profile_viewmodel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -190,11 +188,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  String _resolvePostLoginRoute(String role) {
-    final profile = ref.read(myProfileViewModelProvider).profile;
-    if (profile is TeacherMyProfileModel && !profile.hasPayoutBankAccount) {
-      return AppRoutes.teacherBankSetup;
-    }
-    return AppRoutes.homeForRole(role);
-  }
+  // Thieu tai khoan ngan hang van vao trang chu; chi bi chan khi tao/dang ky lop.
+  String _resolvePostLoginRoute(String role) => AppRoutes.homeForRole(role);
 }

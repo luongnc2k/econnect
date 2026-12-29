@@ -93,8 +93,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (loggedIn) {
         final isTeacher = currentUser.role == 'teacher';
         final onTeacherBankSetup = path == AppRoutes.teacherBankSetup;
-        final requiresTeacherBankSetup =
-            profile is TeacherMyProfileModel && !profile.hasPayoutBankAccount;
+        final hasTeacherBankAccount =
+            profile is TeacherMyProfileModel && profile.hasPayoutBankAccount;
 
         if (onAuth) {
           return AppRoutes.homeForRole(currentUser.role);
@@ -102,10 +102,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         if (onPaymentReturn) {
           return null;
         }
-        if (requiresTeacherBankSetup && !onTeacherBankSetup) {
-          return AppRoutes.teacherBankSetup;
-        }
-        if (isTeacher && onTeacherBankSetup && !requiresTeacherBankSetup) {
+        // Thieu tai khoan ngan hang khong chan ca app; chi chan tao lop
+        // (TeacherBankAccountGate) va dang ky lop (server + chi tiet lop).
+        if (isTeacher && onTeacherBankSetup && hasTeacherBankAccount) {
           return AppRoutes.teacherHome;
         }
 
@@ -193,14 +192,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.teacherHome,
-        builder: (context, state) => TeacherBankAccountGate(
-          redirectPath: AppRoutes.teacherBankSetup,
-          child: const TutorNavShell(),
-        ),
+        builder: (context, state) => const TutorNavShell(),
         routes: [
           GoRoute(
             path: 'create-class',
-            builder: (context, state) => const CreateClassScreen(),
+            builder: (context, state) => const TeacherBankAccountGate(
+              setupPath: AppRoutes.teacherBankSetup,
+              child: CreateClassScreen(),
+            ),
           ),
           GoRoute(
             path: 'class-summary/:classCode',

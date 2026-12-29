@@ -30,7 +30,7 @@ def test_tutor_sees_all_active_learning_locations(client, db_session):
     assert created_body["name"] == "Toong Tràng Thi"
     assert created_body["is_active"] is True
 
-    tutor_payload, tutor_signup_response = signup_user(client, role="teacher")
+    tutor_payload, tutor_signup_response = signup_user(client, role="teacher", with_bank_account=True)
     assert tutor_signup_response.status_code == 201
 
     tutor_login_response = login_user(
@@ -93,7 +93,7 @@ def test_class_creation_request_rejects_inactive_learning_location(client, db_se
     assert deactivate_response.status_code == 200
     assert deactivate_response.json()["is_active"] is False
 
-    teacher_payload, teacher_signup_response = signup_user(client, role="teacher")
+    teacher_payload, teacher_signup_response = signup_user(client, role="teacher", with_bank_account=True)
     assert teacher_signup_response.status_code == 201
 
     teacher_login_response = login_user(

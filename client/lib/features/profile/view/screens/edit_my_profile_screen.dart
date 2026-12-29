@@ -7,7 +7,6 @@ import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/core/router/app_router.dart';
 import 'package:client/core/utils/backend_asset_url.dart';
 import 'package:client/features/auth/model/user_model.dart';
-import 'package:client/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:client/features/profile/model/payout_bank_account_verification_result.dart';
 import 'package:client/features/profile/model/payout_bank_option.dart';
 import 'package:client/features/profile/model/student_my_profile_model.dart';
@@ -965,33 +964,6 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
     }
   }
 
-  Future<void> _confirmLogout(AppStrings strings) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(strings.text(en: 'Sign out?', vi: 'Đăng xuất?')),
-        content: Text(
-          strings.text(
-            en: 'You can add your bank account next time you sign in.',
-            vi: 'Bạn có thể bổ sung tài khoản ngân hàng ở lần đăng nhập sau.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(strings.text(en: 'Cancel', vi: 'Hủy')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(strings.text(en: 'Sign out', vi: 'Đăng xuất')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    ref.read(authViewModelProvider.notifier).logout();
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(myProfileViewModelProvider, (_, next) {
@@ -1029,24 +1001,21 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
 
     _initializeForm(profile);
 
-    // Router chi bat buoc gia su phai co tai khoan nhan tien. Hoc vien mo man
-    // nay tu chi tiet lop nen van duoc quay lai.
-    final isForcedBankSetup =
-        widget.requireBankSetup && profile is TeacherMyProfileModel;
+    // Nguoi dung luon thoat duoc man nay; thieu ngan hang chi chan tao lop va
+    // dang ky lop. Neu khong co trang de quay lai thi nut dong ve trang chu.
+    final canGoBack = Navigator.of(context).canPop();
 
     return PopScope(
-      canPop: !isForcedBankSetup,
+      canPop: true,
       child: Scaffold(
         appBar: AppBar(
-          automaticallyImplyLeading: !isForcedBankSetup,
-          actions: [
-            if (isForcedBankSetup)
-              TextButton.icon(
-                onPressed: () => _confirmLogout(strings),
-                icon: const Icon(Icons.logout_rounded, size: 20),
-                label: Text(strings.text(en: 'Sign out', vi: 'Đăng xuất')),
-              ),
-          ],
+          leading: canGoBack
+              ? null
+              : IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => context.go(AppRoutes.homeForRole(profile.role)),
+                ),
           title: Text(
             widget.requireBankSetup
                 ? strings.text(
@@ -1079,12 +1048,12 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
                     child: Text(
                       profile is TeacherMyProfileModel
                           ? strings.text(
-                              en: 'Add a bank account to keep using your tutor account and receive payouts after classes.',
-                              vi: 'Bạn cần bổ sung tài khoản ngân hàng để tiếp tục dùng tài khoản Tutor và nhận payout sau các buổi học.',
+                              en: 'Add a bank account to create classes and receive payouts after classes.',
+                              vi: 'Bạn cần tài khoản ngân hàng để tạo lớp và nhận tiền sau các buổi học. Bạn có thể bổ sung sau.',
                             )
                           : strings.text(
-                              en: 'Add a bank account to keep using your student account and receive refunds when needed.',
-                              vi: 'Bạn cần bổ sung tài khoản ngân hàng để tiếp tục dùng tài khoản Học viên và nhận hoàn tiền khi cần.',
+                              en: 'Add a bank account to register for classes and receive refunds when needed.',
+                              vi: 'Bạn cần tài khoản ngân hàng để đăng ký lớp và nhận hoàn tiền khi cần. Bạn có thể bổ sung sau.',
                             ),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onPrimaryContainer,

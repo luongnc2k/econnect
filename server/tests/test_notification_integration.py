@@ -25,7 +25,7 @@ def _signup_and_login(client, *, role: str, full_name: str) -> tuple[dict, str]:
         client,
         role=role,
         full_name=full_name,
-        with_bank_account=role == "student",
+        with_bank_account=True,
         bank_account_holder=full_name,
     )
     assert signup_response.status_code == 201
