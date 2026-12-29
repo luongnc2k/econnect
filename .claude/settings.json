@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./server/.env)",
+      "Read(./client/.env.fcm)",
+      "Read(./client/android/key.properties)",
+      "Read(./**/*.jks)",
+      "Read(./client/build/**)",
+      "Read(./client/.dart_tool/**)",
+      "Read(./server/venv/**)",
+      "Read(./**/__pycache__/**)",
+      "Read(./**/uploads/**)"
+    ]
+  }
+}

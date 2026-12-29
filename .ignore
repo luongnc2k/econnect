@@ -1,0 +1,13 @@
+# Hidden from ripgrep-based search (Claude Code Grep) to keep results small.
+# Git still tracks these; read them by path when needed.
+*.g.dart
+client/ios/Runner.xcodeproj/
+client/ios/Runner.xcworkspace/
+client/macos/Runner.xcodeproj/
+client/macos/Runner.xcworkspace/
+client/ios/Runner/Assets.xcassets/
+client/macos/Runner/Assets.xcassets/
+client/web/icons/
+client/android/app/src/main/res/
+uploads/
+server/uploads/
