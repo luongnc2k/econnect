@@ -526,6 +526,7 @@ def _count_open_disputes(db: Session, class_id: str) -> int:
 
 
 def _active_student_ids_for_class(db: Session, class_id: str) -> list[str]:
+    db.flush()  # autoflush tat: doc ca thay doi chua ghi trong giao dich nay
     rows = (
         db.query(Booking.student_id)
         .filter(
@@ -1956,6 +1957,7 @@ def resolve_complaint(
 
 
 def _active_payout_payment_for_class(db: Session, class_id: str) -> Optional[Payment]:
+    db.flush()  # autoflush tat: doc ca thay doi chua ghi trong giao dich nay
     return (
         db.query(Payment)
         .filter(
@@ -1983,6 +1985,7 @@ def _processing_payout_rows(db: Session) -> list[tuple[Payment, Class]]:
 
 
 def _held_booking_rows_for_class(db: Session, class_id: str) -> list[tuple[Booking, Payment]]:
+    db.flush()  # autoflush tat: doc ca thay doi chua ghi trong giao dich nay
     return (
         db.query(Booking, Payment)
         .join(
