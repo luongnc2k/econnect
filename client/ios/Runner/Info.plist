@@ -32,7 +32,18 @@
 				<string>econnect</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- Reversed iOS OAuth client ID, required by google_sign_in -->
+				<string>com.googleusercontent.apps.327836936974-0c7uh3ufhcpmajiqnehh37mour0i5h55</string>
+			</array>
+		</dict>
 	</array>
+	<key>GIDClientID</key>
+	<string>327836936974-0c7uh3ufhcpmajiqnehh37mour0i5h55.apps.googleusercontent.com</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>

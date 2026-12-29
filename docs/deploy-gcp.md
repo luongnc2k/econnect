@@ -162,9 +162,9 @@ Trên Windows, nếu `gcloud.cmd` báo `'C:\Users\...\Google\Cloud' is not recog
 
 ## Việc còn lại
 
-- [ ] **Google Sign-In:** `GOOGLE_OAUTH_CLIENT_IDS` trong `deploy-server.yml` vẫn là client ID của project cũ (`494116766002-...`). Nếu đăng nhập Google lỗi, tạo OAuth client mới trong `econnect-vht` (Android, iOS, Web), cập nhật biến này và cấu hình phía client.
-- [ ] **Webhook payOS:** webhook phải là `https://econnect-server-327836936974.asia-southeast1.run.app/payments/providers/payos/webhook`. Có hai cách đặt: nhập trên trang payOS (kênh thanh toán), hoặc dùng token admin gọi `POST /payments/providers/payos/confirm-webhook` với body `{}` (server tự dùng URL mặc định). Ngoài ra whitelist IP `35.240.175.206` cho kênh payout.
-- [ ] **Client:** build release với `--dart-define=SERVER_URL=https://econnect-server-327836936974.asia-southeast1.run.app`.
+- [x] **Google Sign-In:** OAuth client do Firebase Auth tạo (provider Google). Web `327836936974-ta2kgg...` là `serverClientId` của app (repo variable `GOOGLE_SERVER_CLIENT_ID`); server chấp nhận Web, iOS, Android trong `GOOGLE_OAUTH_CLIENT_IDS`. Android client gắn SHA-1 của upload key; khi bật Play App Signing phải thêm SHA-1 của app signing key vào app Android trong Firebase.
+- [x] **Webhook payOS:** đã confirm `https://econnect-server-327836936974.asia-southeast1.run.app/payments/providers/payos/webhook` (gọi lại `POST /payments/providers/payos/confirm-webhook` bằng token admin nếu đổi URL). Còn phải whitelist IP `35.240.175.206` cho kênh payout trên trang payOS.
+- [x] **Client:** workflow **Build App** build với URL production; Android ký bằng upload key (`ANDROID_KEYSTORE_*` secrets), package `vn.econnect.app`.
 - [ ] **Backup Cloud SQL:** bật khi có dữ liệu thật: `gcloud sql instances patch econnect-db --backup-start-time=19:00 --project econnect-vht`.
 - [ ] **Domain `api.econnect.vn`** (tùy chọn): hiện trỏ tới `103.75.187.242`, không còn dùng. Chạy workflow **Configure Cloud Run Domain**, hoặc `gcloud beta run domain-mappings create --service econnect-server --domain api.econnect.vn --region asia-southeast1 --project econnect-vht`, rồi thêm đúng DNS record Google trả về. Sau đó đổi `SERVER_PUBLIC_URL` và `PAYMENT_PUBLIC_BASE_URL` trong workflow về domain. Domain phải được xác minh (`gcloud domains verify econnect.vn`) bằng tài khoản tạo mapping.
 - [ ] **Monitoring:** uptime check cho `/health/ready`, cảnh báo khi tỉ lệ lỗi trên 5% trong 5 phút, và khi disk Cloud SQL trên 80%.
