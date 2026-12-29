@@ -515,6 +515,9 @@ def _sync_class_participants(db: Session, class_id: str) -> int:
 
 
 def _count_open_disputes(db: Session, class_id: str) -> int:
+    # Session tat autoflush: ghi thay doi complaint_status vua sua truoc khi dem,
+    # neu khong khieu nai vua xu ly van bi tinh la dang mo (lop ket on_hold).
+    db.flush()
     return (
         db.query(func.count(Booking.id))
         .filter(Booking.class_id == class_id, Booking.complaint_status == "open")
@@ -1928,7 +1931,6 @@ def resolve_complaint(
     if open_disputes == 0 and cls.tutor_payout_status == "on_hold":
         # Khieu nai hop le chi hoan tien booking do; hoc phi con giu cua cac hoc
         # vien khac van chi cho gia su. Khong con gi de chi -> withheld.
-        db.flush()
         cls.tutor_payout_status = "pending" if _held_booking_rows_for_class(db, cls.id) else "withheld"
 
     _sync_class_participants(db, cls.id)
