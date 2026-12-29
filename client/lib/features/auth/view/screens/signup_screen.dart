@@ -3,10 +3,10 @@
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/localization/language_controls.dart';
 import 'package:client/core/router/app_router.dart';
-import 'package:client/core/theme/app_pallete.dart';
 import 'package:client/core/utils.dart';
 import 'package:client/features/auth/view/widgets/auth_gradient_button.dart';
 import 'package:client/features/auth/view/widgets/auth_logo.dart';
+import 'package:client/features/auth/view/widgets/auth_or_divider.dart';
 import 'package:client/features/auth/view/widgets/auth_scroll_body.dart';
 import 'package:client/features/auth/view/widgets/custom_field.dart';
 import 'package:client/features/auth/view/widgets/google_sign_in_button.dart';
@@ -60,10 +60,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         loading: () {},
       );
     });
-    final titleSize = (MediaQuery.of(context).size.width * 0.09).clamp(
-      28.0,
-      40.0,
-    );
 
     return Scaffold(
       body: AuthScrollBody(
@@ -79,19 +75,16 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 child: LanguageSelector(),
               ),
               const SizedBox(height: 12),
-              const AuthLogo(
-                heightFraction: 0.18,
-                minHeight: 90,
-                maxHeight: 160,
-              ),
+              const AuthLogo(heightFraction: 0.09, minHeight: 64, maxHeight: 80),
 
               const SizedBox(height: 20),
 
               Text(
                 strings.signupTitle,
-                style: TextStyle(
-                  fontSize: titleSize,
-                  fontWeight: FontWeight.bold,
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
                 ),
               ),
 
@@ -101,54 +94,69 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 strings.signupSubtitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 15,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
 
               const SizedBox(height: 24),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _RoleCard(
+                      label: strings.studentRole,
+                      description: strings.text(
+                        en: 'Find and join classes',
+                        vi: 'Tìm và tham gia lớp',
+                      ),
+                      icon: Icons.menu_book_outlined,
+                      selected: selectedRole == 'student',
+                      onTap: () => setState(() => selectedRole = 'student'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _RoleCard(
+                      label: strings.teacherRole,
+                      description: strings.text(
+                        en: 'Open classes and teach',
+                        vi: 'Mở lớp và giảng dạy',
+                      ),
+                      icon: Icons.groups_outlined,
+                      selected: selectedRole == 'teacher',
+                      onTap: () => setState(() => selectedRole = 'teacher'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
               CustomField(
-                hintText: strings.name,
+                label: strings.name,
+                hintText: 'Nguyễn Văn A',
                 controller: nameController,
                 requiredMessage: strings.requiredField(strings.name),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 14),
               CustomField(
-                hintText: strings.email,
+                label: strings.email,
+                hintText: 'ban@email.com',
+                keyboardType: TextInputType.emailAddress,
                 controller: emailController,
                 requiredMessage: strings.requiredField(strings.email),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 14),
               CustomField(
-                hintText: strings.password,
+                label: strings.password,
+                hintText: strings.text(
+                  en: 'At least 8 characters',
+                  vi: 'Tối thiểu 8 ký tự',
+                ),
                 controller: passwordController,
                 isObscureText: true,
                 requiredMessage: strings.requiredField(strings.password),
               ),
-              const SizedBox(height: 20),
-              RadioGroup<String>(
-                groupValue: selectedRole,
-                onChanged: (val) {
-                  if (val != null) setState(() => selectedRole = val);
-                },
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: RadioListTile<String>(
-                        title: Text(strings.studentRole),
-                        value: 'student',
-                      ),
-                    ),
-                    Expanded(
-                      child: RadioListTile<String>(
-                        title: Text(strings.teacherRole),
-                        value: 'teacher',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 24),
               AuthGradientButton(
                 buttonText: strings.signUp,
                 onTap: () async {
@@ -167,7 +175,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 },
               ),
               if (GoogleSignInButton.isSupported) ...[
-                const SizedBox(height: 15),
+                const SizedBox(height: 14),
+                AuthOrDivider(label: strings.text(en: 'or', vi: 'hoặc')),
+                const SizedBox(height: 14),
                 GoogleSignInButton(
                   label: strings.googleSignUp,
                   onTap: () async {
@@ -177,7 +187,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   },
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               GestureDetector(
                 onTap: () {
                   context.go(AppRoutes.login);
@@ -185,13 +195,17 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 child: RichText(
                   text: TextSpan(
                     text: strings.alreadyHaveAccount,
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: TextStyle(
+                      fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                      fontSize: 15,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     children: [
                       TextSpan(
                         text: strings.signIn,
                         style: TextStyle(
-                          color: Pallete.gradient2,
-                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -199,6 +213,84 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleCard extends StatelessWidget {
+  final String label;
+  final String description;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _RoleCard({
+    required this.label,
+    required this.description,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? scheme.primaryContainer : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: selected ? scheme.primary : scheme.outline,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? scheme.primary
+                        : scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: selected ? scheme.onPrimary : scheme.secondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  description,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

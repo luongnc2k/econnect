@@ -38,24 +38,24 @@ class ClassCardWidget extends StatelessWidget {
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
-          color: cs.surfaceContainer,
-          borderRadius: BorderRadius.circular(14),
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: cs.outlineVariant, width: 1),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 108,
-                height: 136,
+                width: 100,
+                height: 132,
                 child: _buildThumbnail(cs, strings),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,9 +76,9 @@ class ClassCardWidget extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: cs.onSurface,
-                        height: 1.2,
+                        height: 1.3,
                       ),
                     ),
                     if (classCode != null && classCode!.isNotEmpty) ...[
@@ -112,7 +112,7 @@ class ClassCardWidget extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: cs.primary,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.4,
@@ -215,17 +215,17 @@ class _InfoColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+        Text(label, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         const SizedBox(height: 3),
         Text(
           value,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
             color: cs.onSurface,
-            height: 1.2,
+            height: 1.25,
           ),
         ),
       ],
@@ -245,7 +245,7 @@ class _MetaRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 14, color: cs.onSurfaceVariant),
+        Icon(icon, size: 16, color: cs.onSurfaceVariant),
         const SizedBox(width: 5),
         Expanded(
           child: Text(
@@ -253,9 +253,8 @@ class _MetaRow extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 13,
               color: cs.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
               height: 1.3,
             ),
           ),
@@ -283,7 +282,7 @@ class _OutlineBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 9,
+          fontSize: 11,
           color: cs.onSurface,
           fontWeight: FontWeight.w600,
         ),

@@ -1,10 +1,10 @@
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/localization/language_controls.dart';
 import 'package:client/core/router/app_router.dart';
-import 'package:client/core/theme/app_pallete.dart';
 import 'package:client/core/utils.dart';
 import 'package:client/features/auth/view/widgets/auth_gradient_button.dart';
 import 'package:client/features/auth/view/widgets/auth_logo.dart';
+import 'package:client/features/auth/view/widgets/auth_or_divider.dart';
 import 'package:client/features/auth/view/widgets/auth_scroll_body.dart';
 import 'package:client/features/auth/view/widgets/custom_field.dart';
 import 'package:client/features/auth/view/widgets/google_sign_in_button.dart';
@@ -61,11 +61,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
     });
 
-    final titleSize = (MediaQuery.of(context).size.width * 0.09).clamp(
-      28.0,
-      40.0,
-    );
-
     return Scaffold(
       body: AuthScrollBody(
         isLoading: isLoading,
@@ -86,9 +81,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
               Text(
                 strings.loginTitle,
-                style: TextStyle(
-                  fontSize: titleSize,
-                  fontWeight: FontWeight.bold,
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
                 ),
               ),
 
@@ -96,8 +92,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
               Text(
                 strings.loginSubtitle,
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 15,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -105,21 +102,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const SizedBox(height: 28),
 
               CustomField(
-                hintText: strings.email,
+                label: strings.email,
+                hintText: 'ban@email.com',
+                prefixIcon: Icons.mail_outline,
+                keyboardType: TextInputType.emailAddress,
                 controller: emailController,
                 requiredMessage: strings.requiredField(strings.email),
               ),
 
-              const SizedBox(height: 15),
+              const SizedBox(height: 16),
 
               CustomField(
-                hintText: strings.password,
+                label: strings.password,
+                hintText: strings.text(
+                  en: 'At least 8 characters',
+                  vi: 'Tối thiểu 8 ký tự',
+                ),
+                prefixIcon: Icons.lock_outline,
                 controller: passwordController,
                 isObscureText: true,
                 requiredMessage: strings.requiredField(strings.password),
               ),
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 28),
 
               AuthGradientButton(
                 buttonText: strings.signIn,
@@ -138,7 +143,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
 
               if (GoogleSignInButton.isSupported) ...[
-                const SizedBox(height: 15),
+                const SizedBox(height: 14),
+                AuthOrDivider(label: strings.text(en: 'or', vi: 'hoặc')),
+                const SizedBox(height: 14),
                 GoogleSignInButton(
                   label: strings.googleSignIn,
                   onTap: () async {
@@ -150,7 +157,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ],
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 28),
 
               GestureDetector(
                 onTap: () {
@@ -159,13 +166,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: RichText(
                   text: TextSpan(
                     text: strings.dontHaveAccount,
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: TextStyle(
+                      fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                      fontSize: 15,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     children: [
                       TextSpan(
                         text: strings.signUp,
                         style: TextStyle(
-                          color: Pallete.gradient2,
-                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],

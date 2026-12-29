@@ -2,6 +2,7 @@ import 'package:client/core/failure/failure.dart';
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/core/router/app_router.dart';
+import 'package:client/core/theme/app_pallete.dart';
 import 'package:client/features/notifications/model/app_notification.dart';
 import 'package:client/features/notifications/model/notifications_state.dart';
 import 'package:client/features/notifications/viewmodel/notifications_controller.dart';
@@ -1117,33 +1118,33 @@ class _NotificationCard extends StatelessWidget {
   _NotificationVisualStyle _resolveStyle(ColorScheme cs) {
     switch (notification.type) {
       case NotificationFilterKeys.minimumReached:
-        return _NotificationVisualStyle(Icons.groups_rounded, cs.primary);
+        return _NotificationVisualStyle(Icons.groups_rounded, Pallete.success);
       case NotificationFilterKeys.tutorConfirmed:
         return _NotificationVisualStyle(
           Icons.verified_rounded,
-          Colors.green.shade700,
+          Pallete.success,
         );
       case NotificationFilterKeys.classStartingSoon:
         return _NotificationVisualStyle(
           Icons.schedule_rounded,
-          Colors.orange.shade700,
+          cs.primary,
         );
       case NotificationFilterKeys.classCancelled:
         return _NotificationVisualStyle(Icons.event_busy_rounded, cs.error);
       case NotificationFilterKeys.refundIssued:
         return _NotificationVisualStyle(
           Icons.replay_rounded,
-          Colors.teal.shade700,
+          Pallete.warning,
         );
       case NotificationFilterKeys.payoutUpdated:
         return _NotificationVisualStyle(
           Icons.payments_rounded,
-          Colors.indigo.shade700,
+          Pallete.success,
         );
       case NotificationFilterKeys.disputeResolved:
         return _NotificationVisualStyle(
           Icons.gavel_rounded,
-          Colors.deepPurple.shade700,
+          Pallete.textEmphasis,
         );
       default:
         return _NotificationVisualStyle(

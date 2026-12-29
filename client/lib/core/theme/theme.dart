@@ -3,74 +3,286 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class AppTheme {
-  static OutlineInputBorder _border(Color color) => OutlineInputBorder(
-    borderSide: BorderSide(color: color, width: 3),
-    borderRadius: BorderRadius.circular(10),
-  );
+  static const fontFamily = 'BeVietnamPro';
 
-  static final darkThemeMode = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    colorScheme: ColorScheme.dark(
-      primary: Pallete.gradient2,
-      secondary: Pallete.gradient1,
-      surface: Pallete.cardColor,
-      onPrimary: Pallete.whiteColor,
-      onSecondary: Pallete.whiteColor,
-      onSurface: Pallete.whiteColor,
-      error: Pallete.errorColor,
-    ),
-    scaffoldBackgroundColor: Pallete.backgroundColor,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Pallete.backgroundColor,
-      foregroundColor: Pallete.whiteColor,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarBrightness: Brightness.dark,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: Pallete.backgroundColor,
-        systemNavigationBarIconBrightness: Brightness.light,
+  static OutlineInputBorder _border(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderSide: BorderSide(color: color, width: width),
+        borderRadius: BorderRadius.circular(12),
+      );
+
+  static ThemeData _build({
+    required Brightness brightness,
+    required ColorScheme colorScheme,
+    required Color background,
+    required Color surface,
+    required Color border,
+    required Color inputBorder,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      fontFamily: fontFamily,
+      colorScheme: colorScheme,
+    );
+    final textTheme = base.textTheme
+        .apply(bodyColor: textPrimary, displayColor: textPrimary)
+        .copyWith(
+          headlineSmall: base.textTheme.headlineSmall?.copyWith(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: textPrimary,
+          ),
+          titleLarge: base.textTheme.titleLarge?.copyWith(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: textPrimary,
+          ),
+          titleMedium: base.textTheme.titleMedium?.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: textPrimary,
+          ),
+          bodyMedium: base.textTheme.bodyMedium?.copyWith(
+            fontSize: 14,
+            color: textPrimary,
+          ),
+          bodySmall: base.textTheme.bodySmall?.copyWith(
+            fontSize: 13,
+            color: textSecondary,
+          ),
+        );
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
+    const buttonText = TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+    );
+
+    return base.copyWith(
+      textTheme: textTheme,
+      scaffoldBackgroundColor: background,
+      dividerColor: border,
+      dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
+      appBarTheme: AppBarTheme(
+        backgroundColor: background,
+        foregroundColor: textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: textPrimary,
+        ),
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarBrightness: brightness,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          systemNavigationBarColor: surface,
+          systemNavigationBarIconBrightness: isDark
+              ? Brightness.light
+              : Brightness.dark,
+        ),
       ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      contentPadding: const EdgeInsets.all(27),
-      enabledBorder: _border(Pallete.borderColor),
-      focusedBorder: _border(Pallete.gradient2),
-      border: _border(Pallete.borderColor),
-    ),
-  );
+      cardTheme: CardThemeData(
+        color: surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: border),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        hintStyle: TextStyle(color: textSecondary, fontSize: 15),
+        labelStyle: TextStyle(color: textSecondary),
+        enabledBorder: _border(inputBorder),
+        focusedBorder: _border(colorScheme.primary, width: 1.5),
+        errorBorder: _border(colorScheme.error),
+        focusedErrorBorder: _border(colorScheme.error, width: 1.5),
+        border: _border(inputBorder),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
+          elevation: 0,
+          minimumSize: const Size(64, 52),
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(64, 52),
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: textPrimary,
+          minimumSize: const Size(64, 52),
+          side: BorderSide(color: inputBorder),
+          shape: buttonShape,
+          textStyle: buttonText,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: colorScheme.primary,
+          textStyle: buttonText.copyWith(fontSize: 14),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surface,
+        selectedColor: Pallete.navy,
+        side: BorderSide(color: inputBorder),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        labelStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: textPrimary,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        height: 72,
+        indicatorColor: isDark ? Pallete.navySoft : Pallete.primarySoft,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? colorScheme.primary
+                : textSecondary,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? colorScheme.primary
+                : textSecondary,
+          ),
+        ),
+      ),
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: surface,
+        elevation: 0,
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: colorScheme.primary,
+        unselectedItemColor: textSecondary,
+        selectedLabelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Pallete.navy,
+        contentTextStyle: const TextStyle(
+          fontFamily: fontFamily,
+          color: Colors.white,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colorScheme.primary,
+      ),
+    );
+  }
 
-  static final lightThemeMode = ThemeData(
-    useMaterial3: true,
+  static final lightThemeMode = _build(
     brightness: Brightness.light,
-    colorScheme: ColorScheme.light(
-      primary: Pallete.gradient2,
-      secondary: Pallete.gradient1,
-      surface: Pallete.whiteColor,
+    colorScheme: const ColorScheme.light(
+      primary: Pallete.primary,
       onPrimary: Pallete.whiteColor,
+      primaryContainer: Pallete.primarySoft,
+      onPrimaryContainer: Pallete.primary,
+      secondary: Pallete.success,
       onSecondary: Pallete.whiteColor,
+      secondaryContainer: Pallete.successSoft,
+      onSecondaryContainer: Pallete.success,
+      tertiary: Pallete.navy,
+      onTertiary: Pallete.whiteColor,
+      surface: Pallete.whiteColor,
       onSurface: Pallete.textPrimary,
-      error: Pallete.errorColor,
+      onSurfaceVariant: Pallete.textSecondary,
+      outline: Pallete.inputBorder,
+      outlineVariant: Pallete.borderLight,
+      error: Pallete.danger,
     ),
-    scaffoldBackgroundColor: const Color(0xFFF5F5F5),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFFF5F5F5),
-      foregroundColor: Pallete.textPrimary,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarBrightness: Brightness.light,
-        statusBarIconBrightness: Brightness.dark,
-        systemNavigationBarColor: Color(0xFFF5F5F5),
-        systemNavigationBarIconBrightness: Brightness.dark,
-      ),
+    background: Pallete.lightBackground,
+    surface: Pallete.whiteColor,
+    border: Pallete.borderLight,
+    inputBorder: Pallete.inputBorder,
+    textPrimary: Pallete.textPrimary,
+    textSecondary: Pallete.textSecondary,
+  );
+
+  static final darkThemeMode = _build(
+    brightness: Brightness.dark,
+    colorScheme: const ColorScheme.dark(
+      primary: Color(0xFF5B8DEF),
+      onPrimary: Pallete.whiteColor,
+      primaryContainer: Pallete.navySoft,
+      onPrimaryContainer: Color(0xFF9CC0FF),
+      secondary: Pallete.brandGreen,
+      onSecondary: Pallete.navy,
+      tertiary: Pallete.navySoft,
+      onTertiary: Pallete.whiteColor,
+      surface: Pallete.cardColor,
+      onSurface: Pallete.whiteColor,
+      onSurfaceVariant: Pallete.subtitleText,
+      outline: Pallete.borderColor,
+      outlineVariant: Pallete.borderColor,
+      error: Color(0xFFF2777B),
     ),
-    inputDecorationTheme: InputDecorationTheme(
-      contentPadding: const EdgeInsets.all(27),
-      enabledBorder: _border(Pallete.borderLight),
-      focusedBorder: _border(Pallete.gradient2),
-      border: _border(Pallete.borderLight),
-    ),
+    background: Pallete.backgroundColor,
+    surface: Pallete.cardColor,
+    border: Pallete.borderColor,
+    inputBorder: Pallete.borderColor,
+    textPrimary: Pallete.whiteColor,
+    textSecondary: Pallete.subtitleText,
   );
 }

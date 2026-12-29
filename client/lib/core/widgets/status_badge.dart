@@ -9,17 +9,17 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Pallete.accentGreen,
-        borderRadius: BorderRadius.circular(20),
+        color: Pallete.successSoft,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
         label,
         style: const TextStyle(
-          fontSize: 10,
-          color: Pallete.whiteColor,
-          fontWeight: FontWeight.w700,
+          fontSize: 11,
+          color: Pallete.success,
+          fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
         ),
       ),

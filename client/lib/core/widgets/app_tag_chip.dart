@@ -19,16 +19,15 @@ class AppTagChip extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: cs.outlineVariant),
+        color: cs.primaryContainer,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: fontSize,
-          color: cs.onSurface,
-          fontWeight: FontWeight.w500,
+          color: cs.onPrimaryContainer,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:client/core/failure/failure.dart';
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/core/router/app_router.dart';
+import 'package:client/core/theme/app_pallete.dart';
 import 'package:client/core/utils.dart';
 import 'package:client/core/widgets/learning_material_card.dart';
 import 'package:client/core/widgets/app_tag_chip.dart';
@@ -1797,13 +1798,7 @@ class _GradientPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF3B5BDB), Color(0xFF5C7CFA)],
-        ),
-      ),
+      decoration: const BoxDecoration(color: Pallete.navy),
       child: const Center(
         child: Icon(Icons.menu_book_rounded, size: 56, color: Colors.white54),
       ),

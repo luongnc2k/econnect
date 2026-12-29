@@ -5,19 +5,32 @@ class CustomField extends StatelessWidget {
   final TextEditingController controller;
   final bool isObscureText;
   final String? requiredMessage;
+
+  /// Nhan hien phia tren o nhap. Bo trong thi chi hien hint.
+  final String? label;
+  final IconData? prefixIcon;
+  final TextInputType? keyboardType;
+
   const CustomField({
     super.key,
     required this.hintText,
     required this.controller,
     this.isObscureText = false,
     this.requiredMessage,
+    this.label,
+    this.prefixIcon,
+    this.keyboardType,
   });
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    final field = TextFormField(
       controller: controller,
-      decoration: InputDecoration(hintText: hintText),
+      keyboardType: keyboardType,
+      decoration: InputDecoration(
+        hintText: hintText,
+        prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
+      ),
       obscureText: isObscureText,
       validator: (val) {
         if (val!.trim().isEmpty) {
@@ -25,6 +38,18 @@ class CustomField extends StatelessWidget {
         }
         return null;
       },
+    );
+    if (label == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label!,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        field,
+      ],
     );
   }
 }

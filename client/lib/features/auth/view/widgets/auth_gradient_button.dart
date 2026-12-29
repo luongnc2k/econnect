@@ -1,6 +1,7 @@
-import 'package:client/core/theme/app_pallete.dart';
 import 'package:flutter/material.dart';
 
+/// Nut chinh cua man hinh auth. Ten giu nguyen cho code cu; giao dien la nut
+/// mau chinh (theme) thay cho gradient truoc day.
 class AuthGradientButton extends StatelessWidget {
   final String buttonText;
   final VoidCallback onTap;
@@ -12,31 +13,10 @@ class AuthGradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Pallete.gradient1, Pallete.gradient2],
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-        ),
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: ElevatedButton(
-        onPressed: onTap, 
-        style: ElevatedButton.styleFrom(
-          minimumSize: const Size(double.infinity, 55),
-          backgroundColor: Pallete.transparentColor,
-          shadowColor: Pallete.transparentColor,
-        ),
-        child: Text(
-          buttonText,
-          style: const TextStyle(
-            color: Pallete.whiteColor,
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton(onPressed: onTap, child: Text(buttonText)),
     );
   }
 }

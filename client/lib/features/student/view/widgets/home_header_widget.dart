@@ -35,12 +35,12 @@ class HomeHeaderWidget extends ConsumerWidget {
           onTap: onAvatarTap,
           child: CircleAvatar(
             radius: 22,
-            backgroundColor: Pallete.surfaceMuted,
+            backgroundColor: Pallete.primarySoft,
             backgroundImage: avatarUrl != null && avatarUrl!.isNotEmpty
                 ? NetworkImage(avatarUrl!)
                 : null,
             child: avatarUrl == null || avatarUrl!.isEmpty
-                ? Icon(Icons.person, color: Pallete.iconMedium, size: 24)
+                ? Icon(Icons.person, color: Pallete.primary, size: 24)
                 : null,
           ),
         ),
@@ -52,8 +52,7 @@ class HomeHeaderWidget extends ConsumerWidget {
               Text(
                 greeting ?? strings.morningGreeting,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Pallete.accentOrange,
-                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 2),
@@ -62,6 +61,7 @@ class HomeHeaderWidget extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontSize: 19,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
