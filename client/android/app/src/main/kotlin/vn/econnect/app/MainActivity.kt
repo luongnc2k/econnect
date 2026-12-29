@@ -1,4 +1,4 @@
-package com.example.client
+package vn.econnect.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -11,6 +11,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'auth_viewmodel.g.dart';
 
+// Web OAuth client ID cua project econnect-vht, truyen qua --dart-define.
+const _googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+
 @riverpod
 class AuthViewModel extends _$AuthViewModel {
   late AuthRemoteRepository _authRemoteRepository;
@@ -82,7 +85,7 @@ class AuthViewModel extends _$AuthViewModel {
     try {
       final googleSignIn = GoogleSignIn(
         serverClientId:
-            '494116766002-vmqqd3gqo4sjeh2vqs9asebll9siu0ub.apps.googleusercontent.com',
+            _googleServerClientId.isEmpty ? null : _googleServerClientId,
         scopes: const ['email', 'profile'],
       );
       await googleSignIn.signOut();
