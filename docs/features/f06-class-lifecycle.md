@@ -20,7 +20,7 @@ Tự động hóa toàn bộ phần tiền sau khi lớp được mở: nhắc l
 
 ## Khiếu nại
 1. Học viên gửi khiếu nại trong 2 giờ sau giờ kết thúc → `complaint_status=open`, lớp `has_active_dispute=true` (tạm giữ chi trả).
-2. Admin xử lý (`POST /payments/complaints/resolve`): chấp nhận → hoàn tiền học viên; từ chối → tiếp tục chi trả. Hai bên nhận `dispute_resolved`.
+2. Admin xử lý (`POST /payments/complaints/resolve`): chấp nhận → hoàn tiền **riêng học viên đó**, học phí của các học viên khác vẫn chi cho gia sư (BR-16); từ chối → booking trở lại `held`, tiếp tục chi trả. Hai bên nhận `dispute_resolved`. Hết khiếu nại mở thì lớp về `pending` (còn tiền giữ) hoặc `withheld` (không còn gì để chi).
 
 ## Lỗi và retry
 - Chi hộ thất bại → trạng thái `failed`/`refund_failed`, ghi log, thông báo người nhận; admin retry: `retry-payout`, `retry-creation-fee-refund`, `retry-refund`.

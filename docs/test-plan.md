@@ -78,7 +78,7 @@ Mức lỗi: **Nghiêm trọng** (mất tiền, mất dữ liệu, lộ dữ li�
 | FR-BOOK-06..08, BR-13..15 | F04 | `test_payment_race_integration.py` (2 luồng tranh chỗ cuối, phiên đọc dữ liệu cũ, xác nhận trùng, lớp đầy khi đăng ký, payout đúng số tiền), `test_class_discovery_integration.py::test_waitlist_*` | TC-26..28 |
 | FR-DISC-05..08 | F03 | `test_class_discovery_integration.py`, `class_discovery_test.dart`, `class_search_screen_test`, `student_home_screen_test` | TC-24, TC-25 |
 | FR-CLS-01..06, BR-01, 05..07 | F05 | `test_payment_integration.py::test_class_creation_requires_tutor_bank_account`, `create_class_*_test`, `teacher_bank_account_gate_test`, `tutor_*_test` | TC-11..13 |
-| FR-LIFE-01..09, BR-08..10 | F06 | `test_notification_integration.py`, `test_payout_integration.py`, `test_job_runner.py` | TC-14..16 |
+| FR-LIFE-01..09, BR-08..10, BR-16 | F06 | `test_notification_integration.py`, `test_payout_integration.py`, `test_job_runner.py`, `test_complaint_payout_integration.py` (hợp lệ/bị từ chối/học viên duy nhất, số tiền chi và hoàn, chạy lại job không chi trùng, hạn 2 giờ, quyền) | TC-14..16 |
 | FR-NOTI-01..04 | F07 | `test_notification_integration.py`, `notifications/*_test` | TC-17, TC-18 |
 | FR-REV-01..02 | F08 | `test_classes_integration.py` (review) | TC-19 |
 | FR-ADM-01..04 | F09 | `test_learning_locations_integration.py`, `test_health_integration.py`, `test_runtime_checks.py` | TC-23 |
@@ -86,5 +86,5 @@ Mức lỗi: **Nghiêm trọng** (mất tiền, mất dữ liệu, lộ dữ li�
 | NFR-SEC-02 | — | `test_runtime_checks.py` | — |
 
 ## 6. Hiện trạng tự động hóa (30/12/2026)
-- Server: 60 test tích hợp trong 13 file. App: khoảng 70 test widget/unit trong 25 file.
+- Server: 72 test tích hợp trong 16 file (cập nhật 30/12/2026, gồm 12 test mới về tranh chấp chỗ cuối, xác nhận thanh toán trùng, khiếu nại và chi trả). App: khoảng 80 test widget/unit trong 26 file.
 - Chưa có: kiểm thử đầu-cuối tự động trên thiết bị (đề xuất `integration_test` + Firebase Test Lab), kiểm thử tải (k6/Locust, xem `scaling-roadmap.md`), kiểm thử với payOS sandbox trong CI.

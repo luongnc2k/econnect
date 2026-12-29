@@ -183,6 +183,7 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | BR-12 | Tiền tệ duy nhất là VND; mọi số tiền lưu dạng số nguyên đồng. |
 | BR-13 | **Ưu tiên chỗ cuối:** hệ thống không giữ chỗ khi bấm đăng ký. Chỗ thuộc về thanh toán được server xác nhận trước (webhook payOS hoặc tra cứu trạng thái); các xác nhận của cùng một lớp được xử lý tuần tự bằng khóa dòng. Thanh toán đến sau khi lớp đã đủ được hoàn tiền đầy đủ tự động (`refund_kind = class_full`). |
 | BR-14 | Một giao dịch chỉ được ghi nhận một lần dù payOS gửi webhook lặp hoặc app tra cứu cùng lúc; giao dịch đã thất bại không chuyển thành thành công. |
+| BR-16 | Khiếu nại hợp lệ chỉ hoàn tiền cho booking bị khiếu nại; học phí đang giữ của các học viên khác vẫn được chi cho gia sư khi hết khiếu nại mở. Khiếu nại bị từ chối: booking trở lại `held`, chi trả bình thường. Lớp chỉ bị `withheld` khi không còn khoản nào để chi. |
 | BR-15 | Chỗ trống được giải phóng khi một booking đã thanh toán được hoàn tiền trước giờ học mà lớp vẫn `scheduled`; khi đó hệ thống báo danh sách chờ theo thứ tự đăng ký chờ. Học viên hiện chưa tự hủy đăng ký được (FR-BOOK-09 Kế hoạch). |
 
 ## 5. Yêu cầu phi chức năng
