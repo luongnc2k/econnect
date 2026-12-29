@@ -5,6 +5,8 @@ import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/features/payments/model/payment_transaction_status.dart';
 import 'package:client/features/payments/repositories/payments_remote_repository.dart';
+import 'package:client/features/search/view/screens/class_search_screen.dart';
+import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
@@ -119,6 +121,14 @@ class _PaymentReturnScreenState extends ConsumerState<PaymentReturnScreen> {
     context.go(user.role == 'teacher' ? '/teacher' : '/student');
   }
 
+  void _browseOtherClasses() {
+    if (!mounted) return;
+    ref
+        .read(classBrowseRequestProvider.notifier)
+        .request(const ClassBrowseQuery(hideFull: true));
+    context.go('/student');
+  }
+
   String _title(AppStrings strings) {
     final transaction = _transaction;
     if (_loading) {
@@ -129,6 +139,12 @@ class _PaymentReturnScreenState extends ConsumerState<PaymentReturnScreen> {
     }
     if (transaction == null) {
       return strings.text(en: 'Payment result', vi: 'Kết quả thanh toán');
+    }
+    if (transaction.isRefundedBecauseClassFull) {
+      return strings.text(
+        en: 'This class just filled up',
+        vi: 'Lớp vừa đủ học viên',
+      );
     }
     if (transaction.isSuccessLike) {
       return strings.text(
@@ -209,7 +225,23 @@ class _PaymentReturnScreenState extends ConsumerState<PaymentReturnScreen> {
                     const Center(child: CircularProgressIndicator()),
                     const SizedBox(height: 16),
                   ],
-                  if ((_message ?? '').isNotEmpty)
+                  if (transaction?.isRefundedBecauseClassFull == true)
+                    Text(
+                      strings.text(
+                        en: 'While you were paying, the class reached its maximum size. '
+                            'You were not added and your payment is being refunded in full '
+                            'to your bank account. We will notify you when it arrives.',
+                        vi: 'Trong lúc bạn thanh toán, lớp đã đủ số học viên tối đa. '
+                            'Bạn chưa được thêm vào lớp và tiền đang được hoàn đầy đủ về '
+                            'tài khoản ngân hàng của bạn. Bạn sẽ nhận thông báo khi tiền về.',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    )
+                  else if ((_message ?? '').isNotEmpty)
                     Text(
                       _message!,
                       textAlign: TextAlign.center,
@@ -243,6 +275,19 @@ class _PaymentReturnScreenState extends ConsumerState<PaymentReturnScreen> {
                       value: widget.providerOrderId!.trim(),
                     ),
                   const SizedBox(height: 24),
+                  if (transaction?.isRefundedBecauseClassFull == true) ...[
+                    FilledButton.icon(
+                      onPressed: _browseOtherClasses,
+                      icon: const Icon(Icons.search_rounded),
+                      label: Text(
+                        strings.text(
+                          en: 'See other classes with seats',
+                          vi: 'Xem lớp khác còn chỗ',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   FilledButton.icon(
                     onPressed: _goHome,
                     icon: const Icon(Icons.home_rounded),

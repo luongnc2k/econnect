@@ -35,6 +35,17 @@ class ClassSession {
   final List<String> enrolledInitials;
   final int? extraEnrolled;
 
+  /// Si so dang ky va toi da (null voi du lieu cu/mock).
+  final int? currentParticipants;
+  final int? maxParticipants;
+  final int? tuitionAmount;
+  final String? district;
+  final String? level;
+  final String? topic;
+  final bool isRegistered;
+  final bool inWaitlist;
+  final int waitlistCount;
+
   const ClassSession({
     this.id,
     this.classCode,
@@ -67,7 +78,37 @@ class ClassSession {
     this.enrolledStudents = const [],
     this.enrolledInitials = const [],
     this.extraEnrolled,
+    this.currentParticipants,
+    this.maxParticipants,
+    this.tuitionAmount,
+    this.district,
+    this.level,
+    this.topic,
+    this.isRegistered = false,
+    this.inWaitlist = false,
+    this.waitlistCount = 0,
   });
+
+  bool get isFull {
+    final current = currentParticipants;
+    final max = maxParticipants;
+    return current != null && max != null && max > 0 && current >= max;
+  }
+
+  int? get seatsLeft {
+    final current = currentParticipants;
+    final max = maxParticipants;
+    if (current == null || max == null) return null;
+    return (max - current).clamp(0, max);
+  }
+
+  /// Thoi luong buoi hoc (phut), null neu thieu gio ket thuc.
+  int? get durationMinutes {
+    final start = startDateTime;
+    final end = endDateTime;
+    if (start == null || end == null) return null;
+    return end.difference(start).inMinutes;
+  }
 
   String get displayStartTimeText {
     final separatorIndex = timeText.indexOf(' - ');
@@ -134,6 +175,60 @@ class ClassSession {
       enrolledStudents: enrolledStudents,
       enrolledInitials: enrolledInitials,
       extraEnrolled: extraEnrolled,
+      currentParticipants: currentParticipants,
+      maxParticipants: maxParticipants,
+      tuitionAmount: tuitionAmount,
+      district: district,
+      level: level,
+      topic: topic,
+      isRegistered: isRegistered,
+      inWaitlist: inWaitlist,
+      waitlistCount: waitlistCount,
+    );
+  }
+
+  ClassSession withWaitlist({required bool inWaitlist, required int count}) {
+    return ClassSession(
+      id: id,
+      classCode: classCode,
+      title: title,
+      location: location,
+      locationAddress: locationAddress,
+      locationNotes: locationNotes,
+      teacherId: teacherId,
+      teacherName: teacherName,
+      teacherAvatarUrl: teacherAvatarUrl,
+      timeText: timeText,
+      endTimeText: endTimeText,
+      priceText: priceText,
+      totalPriceText: totalPriceText,
+      imageUrl: imageUrl,
+      materialUrl: materialUrl,
+      materialFileName: materialFileName,
+      statusText: statusText,
+      countdownText: countdownText,
+      tags: tags,
+      startDateTime: startDateTime,
+      endDateTime: endDateTime,
+      description: description,
+      dateText: dateText,
+      slotText: slotText,
+      levelText: levelText,
+      teacherRating: teacherRating,
+      teacherSessionCount: teacherSessionCount,
+      teacherReviewCount: teacherReviewCount,
+      enrolledStudents: enrolledStudents,
+      enrolledInitials: enrolledInitials,
+      extraEnrolled: extraEnrolled,
+      currentParticipants: currentParticipants,
+      maxParticipants: maxParticipants,
+      tuitionAmount: tuitionAmount,
+      district: district,
+      level: level,
+      topic: topic,
+      isRegistered: isRegistered,
+      inWaitlist: inWaitlist,
+      waitlistCount: count,
     );
   }
 }

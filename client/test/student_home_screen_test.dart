@@ -3,6 +3,7 @@ import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/core/theme/theme.dart';
 import 'package:client/features/auth/model/user_model.dart';
+import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/model/teacher_preview.dart';
 import 'package:client/features/student/repositories/student_remote_repository.dart';
@@ -77,6 +78,9 @@ class _FakeStudentRemoteRepository extends StudentRemoteRepository {
     String token, {
     String? topic,
     String? query,
+    ClassBrowseQuery? filters,
+    int limit = 20,
+    int offset = 0,
   }) async {
     getUpcomingClassesCalls += 1;
     return const Right([

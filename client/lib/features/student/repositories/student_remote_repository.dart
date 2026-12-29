@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:client/core/constants/server_constant.dart';
 import 'package:client/core/failure/failure.dart';
+import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/model/class_session_mapper.dart';
 import 'package:client/features/student/model/student_class_booking_status.dart';
@@ -52,9 +53,16 @@ class StudentRemoteRepository {
     String token, {
     String? topic,
     String? query,
+    ClassBrowseQuery? filters,
+    int limit = 20,
+    int offset = 0,
   }) async {
     try {
-      final queryParameters = <String, String>{};
+      final queryParameters = <String, String>{
+        ...?filters?.toQueryParameters(),
+        'limit': '$limit',
+        'offset': '$offset',
+      };
       if (topic != null && topic.isNotEmpty) {
         queryParameters['topic'] = topic;
       }
@@ -64,7 +72,7 @@ class StudentRemoteRepository {
 
       final uri = Uri.parse('${ServerConstant.serverURL}/classes/upcoming')
           .replace(
-            queryParameters: queryParameters.isEmpty ? null : queryParameters,
+            queryParameters: queryParameters,
           );
 
       final response = await http.get(uri, headers: {'x-auth-token': token});
@@ -241,6 +249,60 @@ class StudentRemoteRepository {
           .toList();
 
       return Right(teachers);
+    } catch (e) {
+      return Left(AppFailure(e.toString()));
+    }
+  }
+
+  Future<Either<AppFailure, ClassFilterOptions>> getFilterOptions(
+    String token,
+  ) async {
+    try {
+      final uri = Uri.parse('${ServerConstant.serverURL}/classes/filter-options');
+      final response = await http.get(uri, headers: {'x-auth-token': token});
+      if (response.statusCode != 200) {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        return Left(
+          AppFailure(body['detail'] ?? 'Lỗi tải bộ lọc', response.statusCode),
+        );
+      }
+      return Right(
+        ClassFilterOptions.fromMap(
+          jsonDecode(response.body) as Map<String, dynamic>,
+        ),
+      );
+    } catch (e) {
+      return Left(AppFailure(e.toString()));
+    }
+  }
+
+  /// Bat/tat "Bao toi khi co cho". Tra ve (dang cho, so nguoi dang cho).
+  Future<Either<AppFailure, ({bool inWaitlist, int count})>> setWaitlist(
+    String token, {
+    required String classId,
+    required bool join,
+  }) async {
+    try {
+      final uri = Uri.parse(
+        '${ServerConstant.serverURL}/classes/$classId/waitlist',
+      );
+      final headers = {'x-auth-token': token};
+      final response = join
+          ? await http.post(uri, headers: headers)
+          : await http.delete(uri, headers: headers);
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        return Left(
+          AppFailure(
+            body['detail']?.toString() ?? 'Không cập nhật được danh sách chờ',
+            response.statusCode,
+          ),
+        );
+      }
+      return Right((
+        inWaitlist: body['in_waitlist'] == true,
+        count: (body['waitlist_count'] as num?)?.toInt() ?? 0,
+      ));
     } catch (e) {
       return Left(AppFailure(e.toString()));
     }

@@ -13,6 +13,8 @@ import 'package:client/features/payments/model/payment_transaction_status.dart';
 import 'package:client/features/payments/repositories/payments_remote_repository.dart';
 import 'package:client/features/profile/model/student_my_profile_model.dart';
 import 'package:client/features/profile/viewmodel/my_profile_viewmodel.dart';
+import 'package:client/features/search/view/screens/class_search_screen.dart';
+import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/model/student_class_booking_status.dart';
 import 'package:client/features/student/model/student_tutor_review_status.dart';
@@ -58,6 +60,9 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
   bool _paymentAppWasBackgrounded = false;
   bool _resumeStatusCheckInFlight = false;
   int _selectedReviewRating = 0;
+  bool? _inWaitlist;
+  int? _waitlistCount;
+  bool _togglingWaitlist = false;
   ClassSession? _latestSession;
   final _reviewCommentController = TextEditingController();
 
@@ -642,8 +647,15 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
                 en: 'Registration successful',
                 vi: 'Đăng ký thành công',
               )
+            : transaction.isRefundedBecauseClassFull
+            ? strings.text(en: 'This class just filled up', vi: 'Lớp vừa đủ học viên')
             : strings.text(en: 'Payment status', vi: 'Trạng thái thanh toán'),
-        message: isRegistered
+        message: transaction.isRefundedBecauseClassFull
+            ? strings.text(
+                en: 'The class filled up while you were paying. Your payment is being refunded in full.',
+                vi: 'Lớp đã đủ học viên trong lúc bạn thanh toán. Tiền đang được hoàn đầy đủ về tài khoản của bạn.',
+              )
+            : isRegistered
             ? strings.text(
                 en: 'You have registered for this class successfully',
                 vi: 'Bạn đã đăng ký buổi học thành công',
@@ -854,6 +866,57 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
         .length;
   }
 
+  Future<void> _toggleWaitlist() async {
+    final classId = _session.id;
+    final token = ref.read(currentUserProvider)?.token;
+    if (classId == null || token == null || _togglingWaitlist) return;
+    final strings = ref.read(appStringsProvider);
+    final join = !(_inWaitlist ?? _session.inWaitlist);
+    setState(() => _togglingWaitlist = true);
+    final result = await ref
+        .read(studentRemoteRepositoryProvider)
+        .setWaitlist(token, classId: classId, join: join);
+    if (!mounted) return;
+    setState(() => _togglingWaitlist = false);
+    switch (result) {
+      case Left(value: final failure):
+        showSnackBar(context, failure.message);
+      case Right(value: final status):
+        setState(() {
+          _inWaitlist = status.inWaitlist;
+          _waitlistCount = status.count;
+        });
+        showSnackBar(
+          context,
+          status.inWaitlist
+              ? strings.text(
+                  en: 'We will notify you when a seat opens up.',
+                  vi: 'Bạn sẽ nhận thông báo khi lớp có chỗ trống.',
+                )
+              : strings.text(
+                  en: 'Seat alert turned off.',
+                  vi: 'Đã tắt thông báo khi có chỗ.',
+                ),
+        );
+    }
+  }
+
+  void _browseSimilarClasses() {
+    final session = _session;
+    final topic = session.topic ?? (session.tags.isNotEmpty ? session.tags.first : null);
+    ref.read(classBrowseRequestProvider.notifier).request(
+      ClassBrowseQuery(
+        topics: topic == null ? const {} : {topic},
+        hideFull: true,
+      ),
+    );
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.studentHome);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -867,6 +930,15 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
     final statusCardData = _resolveStatusCardData();
     final shouldShowPaymentAction =
         !_loadingBookingStatus && !_shouldHidePaymentAction;
+    final transaction = _transaction;
+    final isRegisteredHere =
+        _bookingStatus?.isRegistered == true || session.isRegistered;
+    final classFullForViewer =
+        isStudent &&
+        session.isFull &&
+        !isRegisteredHere &&
+        !_loadingBookingStatus &&
+        !(transaction != null && _transactionShowsPending(transaction));
     final studentBankAccountMissing =
         shouldShowPaymentAction &&
         isStudent &&
@@ -896,6 +968,23 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
               child: Padding(
                 padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 12),
                 child: const _StudentBankSetupCheckingCard(),
+              ),
+            )
+          : classFullForViewer
+          ? SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 12),
+                child: _ClassFullActionCard(
+                  current: session.currentParticipants ?? 0,
+                  max: session.maxParticipants ?? 0,
+                  inWaitlist: _inWaitlist ?? session.inWaitlist,
+                  waitlistCount: _waitlistCount ?? session.waitlistCount,
+                  busy: _togglingWaitlist,
+                  topic: session.topic ??
+                      (session.tags.isNotEmpty ? session.tags.first : null),
+                  onToggleWaitlist: _toggleWaitlist,
+                  onBrowseSimilar: _browseSimilarClasses,
+                ),
               ),
             )
           : studentBankAccountMissing
@@ -1802,6 +1891,106 @@ class _GradientPlaceholder extends StatelessWidget {
       child: const Center(
         child: Icon(Icons.menu_book_rounded, size: 56, color: Colors.white54),
       ),
+    );
+  }
+}
+
+
+class _ClassFullActionCard extends StatelessWidget {
+  final int current;
+  final int max;
+  final bool inWaitlist;
+  final int waitlistCount;
+  final bool busy;
+  final String? topic;
+  final VoidCallback onToggleWaitlist;
+  final VoidCallback onBrowseSimilar;
+
+  const _ClassFullActionCard({
+    required this.current,
+    required this.max,
+    required this.inWaitlist,
+    required this.waitlistCount,
+    required this.busy,
+    required this.topic,
+    required this.onToggleWaitlist,
+    required this.onBrowseSimilar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings(Localizations.localeOf(context).languageCode);
+    final cs = Theme.of(context).colorScheme;
+    final waiting = waitlistCount > 0
+        ? strings.text(
+            en: ' · $waitlistCount waiting for a seat',
+            vi: ' · $waitlistCount người đang chờ chỗ trống',
+          )
+        : '';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.lock_outline_rounded, size: 18, color: cs.onSurfaceVariant),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                strings.text(
+                      en: 'Class full ($current/$max students)',
+                      vi: 'Lớp đã đủ $current/$max học viên',
+                    ) +
+                    waiting,
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 52,
+          child: inWaitlist
+              ? OutlinedButton.icon(
+                  onPressed: busy ? null : onToggleWaitlist,
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: Text(
+                    strings.text(
+                      en: 'Seat alert on · Turn off',
+                      vi: 'Đã bật báo chỗ trống · Tắt',
+                    ),
+                  ),
+                )
+              : ElevatedButton.icon(
+                  onPressed: busy ? null : onToggleWaitlist,
+                  icon: const Icon(Icons.notifications_none_rounded),
+                  label: Text(
+                    strings.text(
+                      en: 'Notify me when a seat opens',
+                      vi: 'Báo tôi khi có chỗ',
+                    ),
+                  ),
+                ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 48,
+          child: OutlinedButton(
+            onPressed: onBrowseSimilar,
+            child: Text(
+              topic == null
+                  ? strings.text(
+                      en: 'See other classes with seats',
+                      vi: 'Xem lớp khác còn chỗ',
+                    )
+                  : strings.text(
+                      en: 'See other $topic classes with seats',
+                      vi: 'Xem lớp $topic khác còn chỗ',
+                    ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

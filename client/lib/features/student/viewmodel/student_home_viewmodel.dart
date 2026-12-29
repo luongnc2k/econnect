@@ -8,6 +8,9 @@ import 'package:fpdart/fpdart.dart' show Left, Right;
 
 const _allClassesCategory = 'Tất cả';
 
+/// So lop toi da trang chu tai mot lan.
+const homeClassLimit = 60;
+
 final studentHomeViewModelProvider =
     NotifierProvider<StudentHomeViewModel, StudentHomeState>(
       StudentHomeViewModel.new,
@@ -45,7 +48,13 @@ class StudentHomeViewModel extends Notifier<StudentHomeState> {
   }) async {
     state = state.copyWith(isLoading: true, error: null);
     final repo = ref.read(studentRemoteRepositoryProvider);
-    final result = await repo.getUpcomingClasses(token, topic: topic);
+    // Trang chu tu chia hang (sap dien ra, sap du, cuoi tuan, theo chu de)
+    // tu mot lan goi, nen lay nhieu lop hon mot trang.
+    final result = await repo.getUpcomingClasses(
+      token,
+      topic: topic,
+      limit: homeClassLimit,
+    );
     switch (result) {
       case Left(value: final failure):
         if (ManualTestMocks.enabled) {
@@ -93,6 +102,12 @@ class StudentHomeViewModel extends Notifier<StudentHomeState> {
               : teachers,
         );
     }
+  }
+
+  Future<void> refresh() async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    await _loadHomeData(user.token);
   }
 
   void selectCategory(String category) {

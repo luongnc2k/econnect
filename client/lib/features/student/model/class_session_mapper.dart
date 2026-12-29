@@ -51,6 +51,19 @@ class ClassSessionMapper {
           : null,
       teacherSessionCount: teacher['total_sessions'] as int?,
       teacherReviewCount: teacher['total_reviews'] as int?,
+      currentParticipants: current,
+      maxParticipants: maxSlots,
+      tuitionAmount: m['tuition_amount'] != null
+          ? _toWholeVnd(m['tuition_amount'])
+          : studentPrice,
+      district:
+          (m['location_district'] as String?) ??
+          districtFromAddress(m['location_address'] as String?),
+      level: m['level'] as String?,
+      topic: topic.isEmpty ? null : topic,
+      isRegistered: m['is_registered'] == true,
+      inWaitlist: m['in_waitlist'] == true,
+      waitlistCount: (m['waitlist_count'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -85,6 +98,16 @@ class ClassSessionMapper {
     if (diff == 0) return 'Hôm nay, $dayMonth';
     if (diff == 1) return 'Ngày mai, $dayMonth';
     return dayMonth;
+  }
+
+  /// Dia chi 'so nha, Quan, Thanh pho' -> 'Quan' (giong server).
+  static String? districtFromAddress(String? address) {
+    final parts = (address ?? '')
+        .split(',')
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList();
+    return parts.length >= 3 ? parts[parts.length - 2] : null;
   }
 
   static String formatPrice(dynamic price) {

@@ -14,6 +14,9 @@ class PaymentTransactionStatus {
   final String? message;
   final DateTime? paidAt;
 
+  /// 'class_full' khi hoc phi duoc hoan vi lop da du luc payOS xac nhan.
+  final String? refundKind;
+
   const PaymentTransactionStatus({
     required this.paymentId,
     required this.transactionRef,
@@ -29,7 +32,11 @@ class PaymentTransactionStatus {
     this.classStatus,
     this.message,
     this.paidAt,
+    this.refundKind,
   });
+
+  bool get isRefundedBecauseClassFull =>
+      status == 'refunded' && refundKind == 'class_full';
 
   bool get isTerminal => {'paid', 'released', 'refunded', 'failed'}.contains(status);
   bool get isSuccessLike => {'paid', 'released'}.contains(status);
@@ -50,6 +57,7 @@ class PaymentTransactionStatus {
       classStatus: map['class_status'] as String?,
       message: map['message'] as String?,
       paidAt: map['paid_at'] != null ? DateTime.tryParse(map['paid_at'].toString()) : null,
+      refundKind: map['refund_kind'] as String?,
     );
   }
 }

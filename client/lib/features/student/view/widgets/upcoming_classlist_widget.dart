@@ -1,5 +1,5 @@
 import 'package:client/features/student/model/class_session.dart';
-import 'package:client/features/student/view/widgets/class_card_widget.dart';
+import 'package:client/features/student/view/widgets/class_list_items.dart';
 import 'package:flutter/material.dart';
 
 class UpcomingClassListWidget extends StatelessWidget {
@@ -25,20 +25,11 @@ class UpcomingClassListWidget extends StatelessWidget {
       shrinkWrap: shrinkWrap,
       physics: physics,
       itemCount: classes.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final session = classes[index];
-        return ClassCardWidget(
-          classCode: session.classCode,
-          title: session.title,
-          location: session.location,
-          teacherName: session.teacherName,
-          timeText: session.timeText,
-          priceText: session.priceText,
-          imageUrl: session.imageUrl,
-          statusText: session.statusText,
-          countdownText: session.countdownText,
-          tags: session.tags,
+        return ClassCompactTile(
+          session: session,
           onTap: onClassTap != null ? () => onClassTap!(session) : null,
         );
       },

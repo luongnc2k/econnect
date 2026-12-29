@@ -5,16 +5,28 @@ import 'package:client/features/search/view/screens/class_search_screen.dart';
 import 'package:client/features/student/view/screens/student_home_screen.dart';
 import 'package:client/features/student/view/screens/student_schedule_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class StudentNavShell extends StatefulWidget {
+class StudentNavShell extends ConsumerStatefulWidget {
   const StudentNavShell({super.key});
 
   @override
-  State<StudentNavShell> createState() => _StudentNavShellState();
+  ConsumerState<StudentNavShell> createState() => _StudentNavShellState();
 }
 
-class _StudentNavShellState extends State<StudentNavShell> {
+class _StudentNavShellState extends ConsumerState<StudentNavShell> {
+  static const _classesTabIndex = 2;
+
+  @override
+  void initState() {
+    super.initState();
+    // Vao tu man khac voi yeu cau mo danh sach da loc san
+    if (ref.read(classBrowseRequestProvider) != null) {
+      _currentIndex = _classesTabIndex;
+    }
+  }
+
   int _currentIndex = 0;
   int _scheduleRefreshToken = 0;
 
@@ -30,11 +42,17 @@ class _StudentNavShellState extends State<StudentNavShell> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
+    // Trang chu / chi tiet lop yeu cau mo danh sach da loc san -> sang tab Buoi hoc
+    ref.listen(classBrowseRequestProvider, (_, next) {
+      if (next != null && _currentIndex != _classesTabIndex) {
+        _selectTab(_classesTabIndex);
+      }
+    });
     final screens = [
       StudentHomeScreen(
         onAvatarTap: () => _selectTab(3),
         onSearchTap: () => context.push(AppRoutes.studentSearch),
-        onClassesTap: () => _selectTab(2),
+        onClassesTap: () => _selectTab(_classesTabIndex),
       ),
       StudentScheduleScreen(refreshToken: _scheduleRefreshToken),
       const ClassSearchScreen(),
