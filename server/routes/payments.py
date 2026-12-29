@@ -31,6 +31,7 @@ from notification_service import (
     notify_tutor_creation_fee_refund_updated,
     notify_tutor_payout_updated,
     notify_tutor_minimum_reached,
+    notify_waitlist_seat_available,
 )
 from payment_gateways import (
     PAYOS_PROVIDER,
@@ -69,6 +70,7 @@ from topic_service import ensure_topic_record
 router = APIRouter()
 logger = logging.getLogger(__name__)
 JOB_SECRET = (os.getenv("JOB_SECRET", "") or "").strip()
+CLASS_FULL_REFUND_REASON = "Lop da het cho, tu dong hoan tien oversell"
 CREATION_FEE_REFUND_PAYOUT_PAYMENT_TYPE = "creation_fee_refund_payout"
 STUDENT_REFUND_PAYOUT_PAYMENT_TYPE = "refund_payout"
 EMPTY_CLASS_NO_STUDENT_REASON = "Khong co hoc vien dang ky cho buoi hoc"
@@ -224,6 +226,12 @@ def _serialize_payment(
         escrow_status=booking.escrow_status if booking else None,
         message=message,
         paid_at=payment.paid_at,
+        refund_kind=(
+            "class_full"
+            if payment.status == "refunded"
+            and (payment.failure_reason or "").startswith(CLASS_FULL_REFUND_REASON)
+            else None
+        ),
     )
 
 
@@ -823,6 +831,9 @@ def _refund_booking(
     cls: Optional[Class] = None,
 ) -> None:
     processed_at = _now()
+    booking_was_holding_seat = (
+        booking.status in {"confirmed", "completed"} and booking.payment_status == "paid"
+    )
     booking.status = "refunded"
     booking.payment_status = "refunded"
     booking.escrow_status = "refunded"
@@ -853,6 +864,14 @@ def _refund_booking(
         refund_reason=reason,
         processed_at=processed_at,
     )
+    # Hoan tien cho booking dang chiem cho cua lop con sap dien ra -> co cho trong
+    if (
+        booking_was_holding_seat
+        and target_class.status == "scheduled"
+        and target_class.start_time > processed_at
+    ):
+        target_class.current_participants = _sync_class_participants(db, target_class.id)
+        notify_waitlist_seat_available(db, cls=target_class)
 
 
 def _require_role(user: User, allowed_roles: set[str]) -> None:
@@ -995,7 +1014,7 @@ def _process_payment_result(
                 db,
                 locked_booking,
                 payment,
-                "Lop da het cho, tu dong hoan tien oversell",
+                CLASS_FULL_REFUND_REASON,
                 cls=locked_class,
             )
             db.commit()

@@ -96,6 +96,7 @@ from models.teacher_profile import TeacherProfile  # noqa: F401
 from models.teacher_specialty import TeacherSpecialty  # noqa: F401
 from models.topic import Topic  # noqa: F401
 from models.tutor_review import TutorReview  # noqa: F401
+from models.class_waitlist import ClassWaitlist  # noqa: F401
 from models.user import User  # noqa: F401
 from schema_sync import sync_schema
 

@@ -20,6 +20,7 @@ NOTIFICATION_TYPE_CLASS_CANCELLED = "class_cancelled"
 NOTIFICATION_TYPE_REFUND_ISSUED = "refund_issued"
 NOTIFICATION_TYPE_PAYOUT_UPDATED = "payout_updated"
 NOTIFICATION_TYPE_DISPUTE_RESOLVED = "dispute_resolved"
+NOTIFICATION_TYPE_SEAT_AVAILABLE = "class_seat_available"
 
 
 def _now() -> datetime:
@@ -525,3 +526,44 @@ def notify_student_tutor_already_confirmed(
         ),
         data=data,
     )
+
+
+def notify_waitlist_seat_available(db: Session, *, cls: Class) -> list[Notification]:
+    """Bao cho hoc vien trong danh sach cho khi lop con sap dien ra co cho trong.
+
+    Chi bao, khong giu cho: ai dang ky truoc thi duoc truoc. Moi muc cho chi
+    duoc bao mot lan (notified_at); hoc vien bam "Bao toi" lan nua de cho tiep.
+    """
+    from models.class_waitlist import ClassWaitlist
+
+    if cls.status != "scheduled" or cls.start_time <= _now():
+        return []
+    seats_left = cls.max_participants - cls.current_participants
+    if seats_left <= 0:
+        return []
+    entries = (
+        db.query(ClassWaitlist)
+        .filter(ClassWaitlist.class_id == cls.id, ClassWaitlist.notified_at.is_(None))
+        .order_by(ClassWaitlist.created_at.asc())
+        .all()
+    )
+    data = _class_notification_data(cls)
+    data.update({"seats_left": seats_left, "max_participants": cls.max_participants})
+    notifications = []
+    now = _now()
+    for entry in entries:
+        entry.notified_at = now
+        notifications.append(
+            create_notification(
+                db,
+                user_id=entry.student_id,
+                notification_type=NOTIFICATION_TYPE_SEAT_AVAILABLE,
+                title="Lớp bạn chờ đã có chỗ trống",
+                body=(
+                    f"Lớp '{cls.title}' vừa có {seats_left} chỗ trống. "
+                    "Đăng ký ngay để giữ chỗ, ai thanh toán trước sẽ được nhận trước."
+                ),
+                data=data,
+            )
+        )
+    return notifications

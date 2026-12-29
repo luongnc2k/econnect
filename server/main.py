@@ -25,6 +25,7 @@ from models.payment import Payment
 from models.notification import Notification
 from models.push_device_token import PushDeviceToken
 from models.tutor_review import TutorReview
+from models.class_waitlist import ClassWaitlist
 from runtime_checks import (
     app_environment,
     database_ready,

@@ -42,6 +42,32 @@ class ClassResponse(BaseModel):
     status: str
     topic: str
     teacher: TeacherBrief
+    # Truong tinh san de app hien thi khi luot danh sach
+    tuition_amount: Optional[Decimal] = None
+    seats_left: int = 0
+    is_full: bool = False
+    location_district: Optional[str] = None
+    # Theo nguoi dang goi API (hoc vien)
+    is_registered: bool = False
+    in_waitlist: bool = False
+    waitlist_count: int = 0
+
+
+class TopicCount(BaseModel):
+    name: str
+    count: int
+
+
+class ClassFilterOptionsResponse(BaseModel):
+    topics: list[TopicCount] = Field(default_factory=list)
+    districts: list[str] = Field(default_factory=list)
+    levels: list[str] = Field(default_factory=lambda: ["beginner", "intermediate", "advanced"])
+
+
+class ClassWaitlistResponse(BaseModel):
+    class_id: str
+    in_waitlist: bool
+    waitlist_count: int
 
 
 class EnrolledStudentBrief(BaseModel):

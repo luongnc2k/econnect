@@ -1,11 +1,11 @@
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 import os
 from typing import Optional
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, or_
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -13,6 +13,7 @@ from learning_location_service import get_active_learning_location_or_400
 from middleware.auth_middleware import auth_middleware
 from models.booking import Booking
 from models.class_ import Class
+from models.class_waitlist import ClassWaitlist
 from models.learning_location import LearningLocation
 from models.teacher_profile import TeacherProfile
 from models.topic import Topic
@@ -22,12 +23,15 @@ from notification_service import dispatch_due_class_starting_soon_notifications
 from pydantic_schemas.class_create import ClassCreate
 from pydantic_schemas.class_response import (
     ClassDetailResponse,
+    ClassFilterOptionsResponse,
     ClassResponse,
+    ClassWaitlistResponse,
     EnrolledStudentBrief,
     StudentClassBookingStatusResponse,
     TeacherBrief,
+    TopicCount,
 )
-from pydantic_schemas.payment import calculate_creation_fee
+from pydantic_schemas.payment import calculate_creation_fee, calculate_student_tuition
 from pydantic_schemas.tutor_review import (
     StudentTutorReviewStatusResponse,
     TutorReviewRequest,
@@ -162,6 +166,56 @@ def _build_student_tutor_review_status_response(
     )
 
 
+VN_TZ = timezone(timedelta(hours=7))
+ACTIVE_BOOKING_STATUSES = ("confirmed", "completed")
+UPCOMING_SORTS = {"soonest", "price_asc", "rating_desc", "almost_full"}
+TIME_OF_DAY_HOURS = {"morning": (0, 12), "afternoon": (12, 18), "evening": (18, 24)}
+
+
+def _location_district(address: Optional[str]) -> Optional[str]:
+    """Dia chi dang 'so nha, Quan, Thanh pho' -> 'Quan'."""
+    parts = [part.strip() for part in (address or "").split(",") if part.strip()]
+    if len(parts) >= 3:
+        return parts[-2]
+    return None
+
+
+def _viewer_class_flags(
+    db: Session,
+    viewer_id: Optional[str],
+    class_ids: list[str],
+) -> tuple[set[str], set[str], dict[str, int]]:
+    """(lop viewer da dang ky, lop viewer dang cho, so nguoi cho moi lop)."""
+    if not class_ids:
+        return set(), set(), {}
+    waitlist_counts = dict(
+        db.query(ClassWaitlist.class_id, func.count(ClassWaitlist.id))
+        .filter(ClassWaitlist.class_id.in_(class_ids), ClassWaitlist.notified_at.is_(None))
+        .group_by(ClassWaitlist.class_id)
+        .all()
+    )
+    if not viewer_id:
+        return set(), set(), waitlist_counts
+    registered = {
+        class_id
+        for (class_id,) in db.query(Booking.class_id).filter(
+            Booking.class_id.in_(class_ids),
+            Booking.student_id == viewer_id,
+            Booking.status.in_(ACTIVE_BOOKING_STATUSES),
+            Booking.payment_status == "paid",
+        )
+    }
+    waiting = {
+        class_id
+        for (class_id,) in db.query(ClassWaitlist.class_id).filter(
+            ClassWaitlist.class_id.in_(class_ids),
+            ClassWaitlist.student_id == viewer_id,
+            ClassWaitlist.notified_at.is_(None),
+        )
+    }
+    return registered, waiting, waitlist_counts
+
+
 def _to_class_response(
     cls: Class,
     teacher_user: User,
@@ -169,6 +223,9 @@ def _to_class_response(
     *,
     topic_name: str,
     location_notes_lookup: Optional[dict[tuple[str, str], str]] = None,
+    is_registered: bool = False,
+    in_waitlist: bool = False,
+    waitlist_count: int = 0,
 ) -> ClassResponse:
     location_notes = cls.location_notes
     if (location_notes is None or not location_notes.strip()) and location_notes_lookup:
@@ -207,6 +264,17 @@ def _to_class_response(
             total_sessions=teacher_profile.total_sessions if teacher_profile else None,
             total_reviews=teacher_profile.total_reviews if teacher_profile else None,
         ),
+        tuition_amount=(
+            calculate_student_tuition(cls.price, cls.max_participants)
+            if cls.max_participants
+            else None
+        ),
+        seats_left=max(cls.max_participants - cls.current_participants, 0),
+        is_full=cls.current_participants >= cls.max_participants,
+        location_district=_location_district(cls.location_address),
+        is_registered=is_registered,
+        in_waitlist=in_waitlist,
+        waitlist_count=waitlist_count,
     )
 
 
@@ -398,10 +466,29 @@ def get_my_classes(
     ]
 
 
+def _split_csv(raw: Optional[str]) -> list[str]:
+    return [item.strip() for item in (raw or "").split(",") if item.strip()]
+
+
+def _vn_day_start_utc(day: date) -> datetime:
+    return datetime.combine(day, time.min, tzinfo=VN_TZ).astimezone(timezone.utc)
+
+
 @router.get("/upcoming", response_model=list[ClassResponse])
 def get_upcoming_classes(
-    topic: Optional[str] = Query(default=None, description="Filter by topic text"),
-    q: Optional[str] = Query(default=None, description="Search by class title or class code"),
+    topic: Optional[str] = Query(default=None, description="Chu de, nhieu gia tri cach nhau bang dau phay"),
+    q: Optional[str] = Query(default=None, description="Tim theo ten lop, chu de, gia su hoac ma lop"),
+    level: Optional[str] = Query(default=None, description="beginner,intermediate,advanced"),
+    date_from: Optional[date] = Query(default=None, description="Ngay bat dau (gio Viet Nam), YYYY-MM-DD"),
+    date_to: Optional[date] = Query(default=None, description="Ngay ket thuc (gom ca ngay nay)"),
+    time_of_day: Optional[str] = Query(default=None, description="morning,afternoon,evening (gio Viet Nam)"),
+    district: Optional[str] = Query(default=None, description="Quan/huyen, nhieu gia tri cach nhau bang dau phay"),
+    price_min: Optional[int] = Query(default=None, ge=0, description="Hoc phi moi hoc vien toi thieu"),
+    price_max: Optional[int] = Query(default=None, ge=0, description="Hoc phi moi hoc vien toi da"),
+    hide_full: bool = Query(default=False, description="An lop da du hoc vien"),
+    sort: str = Query(default="soonest", description="soonest | price_asc | rating_desc | almost_full"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
     user_dict: dict = Depends(auth_middleware),
 ):
@@ -420,39 +507,109 @@ def get_upcoming_classes(
         .filter(Class.start_time > now, Class.status == "scheduled")
     )
 
-    if topic and topic.strip():
-        query = query.filter(_topic_filter_expression(topic))
+    topics = _split_csv(topic)
+    if topics:
+        query = query.filter(or_(*[_topic_filter_expression(item) for item in topics]))
+    levels = _split_csv(level)
+    if levels:
+        query = query.filter(Class.level.in_(levels))
+    if date_from:
+        query = query.filter(Class.start_time >= _vn_day_start_utc(date_from))
+    if date_to:
+        query = query.filter(Class.start_time < _vn_day_start_utc(date_to + timedelta(days=1)))
+    periods = [TIME_OF_DAY_HOURS[item] for item in _split_csv(time_of_day) if item in TIME_OF_DAY_HOURS]
+    if periods:
+        local_hour = func.extract("hour", func.timezone("Asia/Ho_Chi_Minh", Class.start_time))
+        query = query.filter(or_(*[(local_hour >= lo) & (local_hour < hi) for lo, hi in periods]))
+    districts = _split_csv(district)
+    if districts:
+        query = query.filter(
+            or_(*[func.lower(func.coalesce(Class.location_address, "")).contains(f", {item.lower()},") for item in districts])
+        )
+    tuition = Class.price / func.nullif(Class.max_participants, 0)
+    if price_min is not None:
+        query = query.filter(tuition >= price_min)
+    if price_max is not None:
+        query = query.filter(tuition <= price_max)
+    if hide_full:
+        query = query.filter(Class.current_participants < Class.max_participants)
 
-    rows = query.order_by(Class.start_time.asc()).all()
     keyword = (q or "").strip().lower()
-    location_notes_lookup = _build_location_notes_lookup(
-        db,
-        [cls for cls, *_ in rows],
-    )
-
-    results = []
-    for cls, tp, teacher_user, teacher_profile in rows:
-        class_code = _build_class_code(cls)
-        topic_name_display = resolve_class_topic_label(cls, topic=tp)
-        topic_name = topic_name_display.lower()
-        if (
-            keyword
-            and keyword not in cls.title.lower()
-            and keyword not in class_code.lower()
-            and keyword not in topic_name
-        ):
-            continue
-        results.append(
-            _to_class_response(
-                cls,
-                teacher_user,
-                teacher_profile,
-                topic_name=topic_name_display,
-                location_notes_lookup=location_notes_lookup,
+    if keyword:
+        query = query.filter(
+            or_(
+                func.lower(Class.title).contains(keyword),
+                func.lower(func.coalesce(Class.topic, "")).contains(keyword),
+                func.lower(func.coalesce(Topic.name, "")).contains(keyword),
+                func.lower(User.full_name).contains(keyword),
             )
         )
 
-    return results[:20]
+    # Lop da du luon xep sau lop con cho
+    full_last = case((Class.current_participants >= Class.max_participants, 1), else_=0)
+    sort_key = sort if sort in UPCOMING_SORTS else "soonest"
+    if sort_key == "price_asc":
+        order = [full_last, tuition.asc(), Class.start_time.asc()]
+    elif sort_key == "rating_desc":
+        order = [full_last, TeacherProfile.rating_avg.desc().nulls_last(), Class.start_time.asc()]
+    elif sort_key == "almost_full":
+        order = [full_last, (Class.max_participants - Class.current_participants).asc(), Class.start_time.asc()]
+    else:
+        order = [Class.start_time.asc(), full_last]
+    rows = query.order_by(*order, Class.id.asc()).offset(offset).limit(limit).all()
+
+    classes = [cls for cls, *_ in rows]
+    registered, waiting, waitlist_counts = _viewer_class_flags(
+        db, user_dict["uid"], [cls.id for cls in classes]
+    )
+    location_notes_lookup = _build_location_notes_lookup(db, classes)
+    return [
+        _to_class_response(
+            cls,
+            teacher_user,
+            teacher_profile,
+            topic_name=resolve_class_topic_label(cls, topic=tp),
+            location_notes_lookup=location_notes_lookup,
+            is_registered=cls.id in registered,
+            in_waitlist=cls.id in waiting,
+            waitlist_count=waitlist_counts.get(cls.id, 0),
+        )
+        for cls, tp, teacher_user, teacher_profile in rows
+    ]
+
+
+@router.get("/filter-options", response_model=ClassFilterOptionsResponse)
+def get_class_filter_options(
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    now = datetime.now(timezone.utc)
+    rows = (
+        db.query(Class, Topic)
+        .outerjoin(Topic, Class.topic_id == Topic.id)
+        .filter(Class.start_time > now, Class.status == "scheduled")
+        .all()
+    )
+    counts: dict[str, int] = defaultdict(int)
+    for cls, tp in rows:
+        label = resolve_class_topic_label(cls, topic=tp)
+        if label:
+            counts[label] += 1
+    districts = {
+        district
+        for (address,) in db.query(LearningLocation.address).filter(LearningLocation.is_active.is_(True))
+        if (district := _location_district(address))
+    }
+    districts.update(
+        district for cls, _ in rows if (district := _location_district(cls.location_address))
+    )
+    return ClassFilterOptionsResponse(
+        topics=[
+            TopicCount(name=name, count=count)
+            for name, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        ],
+        districts=sorted(districts),
+    )
 
 
 @router.get("/registered", response_model=list[ClassResponse])
@@ -496,6 +653,7 @@ def get_registered_classes(
             teacher_profile,
             topic_name=resolve_class_topic_label(cls, topic=tp),
             location_notes_lookup=location_notes_lookup,
+            is_registered=True,
         )
         for cls, tp, teacher_user, teacher_profile in rows
     ]
@@ -541,12 +699,18 @@ def get_class_by_code(
     for cls, tp, teacher_user, teacher_profile in rows:
         if _build_class_code(cls).upper() == normalized_code:
             location_notes_lookup = _build_location_notes_lookup(db, [cls])
+            registered, waiting, waitlist_counts = _viewer_class_flags(
+                db, user_dict["uid"], [cls.id]
+            )
             return _to_class_response(
                 cls,
                 teacher_user,
                 teacher_profile,
                 topic_name=resolve_class_topic_label(cls, topic=tp),
                 location_notes_lookup=location_notes_lookup,
+                is_registered=cls.id in registered,
+                in_waitlist=cls.id in waiting,
+                waitlist_count=waitlist_counts.get(cls.id, 0),
             )
 
     raise HTTPException(status_code=404, detail="Khong tim thay lop hoc voi ma nay")
@@ -790,3 +954,60 @@ def create_class(
         teacher_profile,
         topic_name=resolve_class_topic_label(new_class, topic=resolved_topic),
     )
+
+
+def _waitlist_response(db: Session, class_id: str, student_id: str) -> ClassWaitlistResponse:
+    _, waiting, counts = _viewer_class_flags(db, student_id, [class_id])
+    return ClassWaitlistResponse(
+        class_id=class_id,
+        in_waitlist=class_id in waiting,
+        waitlist_count=counts.get(class_id, 0),
+    )
+
+
+@router.post("/{class_id}/waitlist", response_model=ClassWaitlistResponse, status_code=201)
+def join_class_waitlist(
+    class_id: str,
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    student = db.query(User).filter(User.id == user_dict["uid"]).first()
+    if not student or student.role != "student":
+        raise HTTPException(status_code=403, detail="Chi hoc vien moi co the dang ky cho cho trong")
+    cls = db.query(Class).filter(Class.id == class_id).first()
+    if not cls:
+        raise HTTPException(status_code=404, detail="Khong tim thay lop hoc")
+    if cls.status != "scheduled" or cls.start_time <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Lop hoc khong con nhan dang ky")
+    if cls.current_participants < cls.max_participants:
+        raise HTTPException(status_code=400, detail="Lop hoc van con cho, hay dang ky truc tiep")
+    registered, _, _ = _viewer_class_flags(db, student.id, [cls.id])
+    if cls.id in registered:
+        raise HTTPException(status_code=400, detail="Ban da dang ky lop hoc nay")
+
+    entry = (
+        db.query(ClassWaitlist)
+        .filter(ClassWaitlist.class_id == cls.id, ClassWaitlist.student_id == student.id)
+        .first()
+    )
+    if entry is None:
+        db.add(ClassWaitlist(id=str(uuid.uuid4()), class_id=cls.id, student_id=student.id))
+    else:
+        entry.notified_at = None
+        entry.created_at = datetime.now(timezone.utc)
+    db.commit()
+    return _waitlist_response(db, cls.id, student.id)
+
+
+@router.delete("/{class_id}/waitlist", response_model=ClassWaitlistResponse)
+def leave_class_waitlist(
+    class_id: str,
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    db.query(ClassWaitlist).filter(
+        ClassWaitlist.class_id == class_id,
+        ClassWaitlist.student_id == user_dict["uid"],
+    ).delete(synchronize_session=False)
+    db.commit()
+    return _waitlist_response(db, class_id, user_dict["uid"])

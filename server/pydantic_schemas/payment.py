@@ -97,6 +97,8 @@ class PaymentResponse(BaseModel):
     escrow_status: Optional[str] = None
     message: Optional[str] = None
     paid_at: Optional[datetime] = None
+    # "class_full" khi hoc phi duoc hoan vi lop da du luc payOS xac nhan
+    refund_kind: Optional[str] = None
 
 
 class PaymentSummaryResponse(BaseModel):
