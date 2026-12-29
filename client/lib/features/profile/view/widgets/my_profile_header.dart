@@ -60,10 +60,14 @@ class MyProfileHeader extends StatelessWidget {
                   child: InkWell(
                     onTap: isUploadingAvatar ? null : onEditAvatar,
                     child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary,
                         shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.surface,
+                          width: 3,
+                        ),
                       ),
                       child: isUploadingAvatar
                           ? const SizedBox(
@@ -71,7 +75,11 @@ class MyProfileHeader extends StatelessWidget {
                               width: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.camera_alt, size: 18),
+                          : Icon(
+                              Icons.camera_alt,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
                     ),
                   ),
                 ),

@@ -78,6 +78,10 @@ jobs:
           flutter-version: 3.44.9
           cache: true
 
+      # Bang mau phai dat WCAG 2.2 AA (chu >= 4.5:1, vien o nhap >= 3:1)
+      - name: Check color contrast
+        run: python3 ../scripts/check_contrast.py
+
       - name: Install Flutter dependencies
         run: flutter pub get
 

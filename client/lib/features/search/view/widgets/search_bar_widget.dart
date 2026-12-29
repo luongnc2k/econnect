@@ -70,6 +70,7 @@ class SearchBarWidget extends StatelessWidget {
           if (onFilterTap != null) ...[
             Container(width: 1, height: 20, color: cs.outlineVariant),
             IconButton(
+              tooltip: strings.text(en: 'Filters', vi: 'Bộ lọc'),
               onPressed: onFilterTap,
               icon: const Icon(Icons.tune_rounded),
               color: cs.onSurfaceVariant,

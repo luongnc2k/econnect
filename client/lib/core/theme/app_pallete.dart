@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 /// hanh dong chinh, xanh la cua logo cho trang thai tot.
 /// Ten mau cu (gradient1/2/3, cardColor, ...) duoc giu de khong vo code cu,
 /// nhung da tro sang mau moi.
+///
+/// Moi cap chu/nen phai dat WCAG 2.2 AA: chu >= 4.5:1, icon va vien o nhap
+/// >= 3:1. Kiem tra bang `python scripts/check_contrast.py` sau khi doi mau.
 class Pallete {
   // Brand
   static const Color navy = Color(0xFF13233A);
@@ -20,7 +23,8 @@ class Pallete {
 
   // Light surfaces
   static const Color lightBackground = Color(0xFFF5F7FB);
-  static const Color inputBorder = Color(0xFFD5DCE6);
+  // Vien o nhap/nut vien: >= 3:1 voi nen (WCAG 1.4.11)
+  static const Color inputBorder = Color(0xFF848FA0);
 
   static const cardColor = Color(0xFF18273D);
   static const greenColor = brandGreen;
@@ -29,6 +33,10 @@ class Pallete {
 
   // Dark mode surfaces (navy)
   static const Color backgroundColor = Color(0xFF0F1B2D);
+  // Che do toi: nut chinh xanh sang voi chu navy (tranh chu trang tren xanh nhat)
+  static const Color darkPrimary = Color(0xFF8AB0F7);
+  static const Color darkOnPrimaryContainer = Color(0xFF9CC0FF);
+  static const Color darkInputBorder = Color(0xFF62738C);
   static const Color gradient1 = primary;
   static const Color gradient2 = primary;
   static const Color gradient3 = Color(0xFF3B7BEA);
@@ -52,7 +60,7 @@ class Pallete {
   // Text on light surfaces
   static const Color textPrimary = Color(0xFF0F1B2D);
   static const Color textSecondary = Color(0xFF5F6B7C);
-  static const Color textMuted = Color(0xFF7A8595);
+  static const Color textMuted = Color(0xFF667181);
   static const Color textEmphasis = Color(0xFF3D4858);
   static const Color iconMedium = Color(0xFF4B5563);
 

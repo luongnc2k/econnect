@@ -1,3 +1,4 @@
+import 'package:client/core/localization/app_language.dart';
 import 'package:flutter/material.dart';
 
 class NotificationBellButton extends StatelessWidget {
@@ -17,7 +18,14 @@ class NotificationBellButton extends StatelessWidget {
     final hasUnread = unreadCount > 0;
     final badgeText = unreadCount > 99 ? '99+' : '$unreadCount';
 
+    final strings = AppStrings(Localizations.localeOf(context).languageCode);
     return IconButton(
+      tooltip: hasUnread
+          ? strings.text(
+              en: 'Notifications, $unreadCount unread',
+              vi: 'Thông báo, $unreadCount chưa đọc',
+            )
+          : strings.text(en: 'Notifications', vi: 'Thông báo'),
       onPressed: onPressed,
       icon: Stack(
         clipBehavior: Clip.none,

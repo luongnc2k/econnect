@@ -143,6 +143,7 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: () => _handleBack(context),
           icon: const Icon(Icons.arrow_back_rounded),
         ),

@@ -25,7 +25,8 @@ class HomeHeaderWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final strings = ref.watch(appStringsProvider);
 
@@ -70,7 +71,11 @@ class HomeHeaderWidget extends ConsumerWidget {
           ),
         ),
         IconButton(
-          onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+          tooltip: isDark
+              ? strings.text(en: 'Light mode', vi: 'Giao diện sáng')
+              : strings.text(en: 'Dark mode', vi: 'Giao diện tối'),
+          onPressed: () =>
+              ref.read(themeModeProvider.notifier).toggle(brightness),
           icon: Icon(
             isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
           ),

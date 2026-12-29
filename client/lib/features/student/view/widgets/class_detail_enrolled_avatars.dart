@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:client/features/student/model/enrolled_student_preview.dart';
 
+// Mau nen avatar chu cai: chu trang tren cac mau nay deu >= 4.5:1 (WCAG AA).
 const _avatarColors = [
-  Color(0xFF7950F2),
-  Color(0xFF20C997),
-  Color(0xFF339AF0),
-  Color(0xFFF76707),
-  Color(0xFFE64980),
+  Color(0xFF1E5EDB),
+  Color(0xFF2F7D3E),
+  Color(0xFFB45309),
+  Color(0xFF13233A),
+  Color(0xFF7048C9),
 ];
 
 class ClassDetailEnrolledAvatars extends StatelessWidget {

@@ -80,6 +80,7 @@ class _MyProfileViewState extends ConsumerState<MyProfileView> {
                       ),
                     ),
                     IconButton(
+                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close),
                     ),

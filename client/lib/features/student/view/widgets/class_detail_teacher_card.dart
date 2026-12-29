@@ -1,3 +1,4 @@
+import 'package:client/core/theme/app_pallete.dart';
 import 'package:flutter/material.dart';
 
 class ClassDetailTeacherCard extends StatelessWidget {
@@ -33,7 +34,7 @@ class ClassDetailTeacherCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 20,
-              backgroundColor: const Color(0xFF7950F2),
+              backgroundColor: Pallete.successSoft,
               backgroundImage: avatarUrl != null && avatarUrl!.isNotEmpty
                   ? NetworkImage(avatarUrl!)
                   : null,
@@ -41,7 +42,7 @@ class ClassDetailTeacherCard extends StatelessWidget {
                   ? Text(
                       initial,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: Pallete.success,
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                       ),
