@@ -2884,6 +2884,8 @@ def release_eligible_payouts(
     _require_admin_or_job_secret(db, user_dict=user_dict, x_job_secret=x_job_secret)
     now = _now()
     released = _cancel_finished_empty_classes(db=db, now=now)
+    # Ghi cac lop vua huy truoc khi truy van/khoa lai (populate_existing se doc lai tu DB).
+    db.flush()
     eligible_classes = (
         db.query(Class)
         .filter(
