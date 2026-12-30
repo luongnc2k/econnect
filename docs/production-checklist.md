@@ -80,7 +80,8 @@ Checklist này dùng để chốt release cho cả backend, mobile app, và lu�
 Người vận hành cần làm:
 - [x] Điền `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL`, `EFFECTIVE_DATE` trong `server/routes/legal.py` (bản tạm 30/12/2026, cần cập nhật khi có thông tin chính thức)
 - [ ] Đọc lại nội dung pháp lý (nên có người hiểu luật xem qua) và xác nhận email liên hệ nhận được thư
-- [ ] Bật sao lưu tự động Cloud SQL (`econnect-db` đang `backupConfiguration.enabled: false`) và chống xóa instance; thử khôi phục một lần
+- [x] Bật sao lưu tự động Cloud SQL (hằng ngày 02:00 giờ VN, giữ 7 bản) và chống xóa instance `econnect-db` (30/12/2026)
+- [ ] Thử khôi phục một bản sao lưu vào instance tạm (không khôi phục đè lên `econnect-db`)
 - [ ] Thử tiền thật với lớp nhỏ (xem 7.1)
 - [ ] Google Play Console: URL chính sách bảo mật = `<SERVER_URL>/legal/privacy`, URL xóa tài khoản = `<SERVER_URL>/legal/account-deletion`, khai báo Data safety (tên, email, SĐT, tài khoản ngân hàng, lịch sử giao dịch; mã hóa khi truyền; người dùng yêu cầu xóa được)
 - [ ] Tạo tài khoản admin vận hành (`POST /auth/create-admin`) và đăng nhập app để thấy khu vực Admin
