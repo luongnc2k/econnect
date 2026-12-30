@@ -19,6 +19,7 @@ import 'package:client/features/student/model/student_tutor_review.dart';
 import 'package:client/features/student/model/student_tutor_review_status.dart';
 import 'package:client/features/student/repositories/student_remote_repository.dart';
 import 'package:client/features/student/view/screens/class_detail_screen.dart';
+import 'package:client/features/student/viewmodel/class_data_version.dart';
 import 'package:client/features/student/view/widgets/class_complaint_card.dart';
 import 'package:client/features/tutor/view/screens/tutor_home_screen.dart';
 import 'package:flutter/material.dart';
@@ -126,6 +127,12 @@ void main() {
     expect(find.textContaining('50000 VND'), findsNWidgets(2));
     expect(find.textContaining('TUI-123'), findsWidgets);
     expect(find.byType(FilledButton), findsNothing);
+    // Dang ky xong: tai lai si so lop va bao cac danh sach lop tai lai
+    expect(fakeStudentRepo.getClassByCodeCalls, 2);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ClassDetailScreen)),
+    );
+    expect(container.read(classDataVersionProvider), 1);
   });
 
   testWidgets(
@@ -487,7 +494,10 @@ void main() {
     await tester.ensureVisible(start);
     await tester.tap(start, warnIfMissed: false);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(complaintReasonFieldKey), 'Gia sư không đến');
+    await tester.enterText(
+      find.byKey(complaintReasonFieldKey),
+      'Gia sư không đến',
+    );
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
     await tester.tap(find.byKey(complaintSubmitKey));

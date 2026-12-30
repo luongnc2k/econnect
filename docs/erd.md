@@ -405,7 +405,7 @@ Cần đồng bộ bằng application logic hoặc DB trigger:
 | Bảng | Trường | Nguồn dữ liệu gốc |
 |---|---|---|
 | teacher_profiles | rating_avg | ROUND(AVG(tutor_reviews.rating), 1) |
-| teacher_profiles | total_sessions | COUNT(bookings) với status = completed |
+| teacher_profiles | total_sessions | COUNT(classes) của gia sư với status = completed và current_participants > 0, tính lại khi job chi trả đánh dấu lớp hoàn thành |
 | teacher_profiles | total_reviews | COUNT(tutor_reviews) |
 | student_profiles | total_classes_attended | COUNT(bookings) với status = completed |
 | classes | current_participants | COUNT(bookings) với status != cancelled |

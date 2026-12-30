@@ -24,6 +24,7 @@ import 'package:client/features/student/view/widgets/class_complaint_card.dart';
 import 'package:client/features/student/view/widgets/class_detail_enrolled_avatars.dart';
 import 'package:client/features/student/view/widgets/class_detail_info_grid.dart';
 import 'package:client/features/student/view/widgets/class_detail_teacher_card.dart';
+import 'package:client/features/student/viewmodel/class_data_version.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -366,11 +367,15 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
     }
 
     final status = result.value;
+    final wasRegistered =
+        _transaction != null && _transactionShowsRegistered(_transaction!);
     _handleTransactionStatusUpdate(status);
     if (_transactionShowsRegistered(status)) {
-      unawaited(_loadBookingStatus());
-      unawaited(_loadTutorReviewStatus());
-      unawaited(_loadComplaintStatus());
+      if (wasRegistered) {
+        unawaited(_loadBookingStatus());
+        unawaited(_loadTutorReviewStatus());
+        unawaited(_loadComplaintStatus());
+      }
       return;
     }
 
@@ -491,7 +496,10 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
   Future<void> _loadComplaintStatus() async {
     final user = ref.read(currentUserProvider);
     final classId = _session.id;
-    if (user == null || user.role != 'student' || classId == null || classId.isEmpty) {
+    if (user == null ||
+        user.role != 'student' ||
+        classId == null ||
+        classId.isEmpty) {
       return;
     }
     final result = await ref
@@ -519,7 +527,11 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
     setState(() => _submittingComplaint = true);
     final result = await ref
         .read(studentRemoteRepositoryProvider)
-        .submitComplaint(token: user.token, bookingId: bookingId, reason: reason);
+        .submitComplaint(
+          token: user.token,
+          bookingId: bookingId,
+          reason: reason,
+        );
     if (!mounted) {
       return;
     }
@@ -603,6 +615,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
       return;
     }
 
+    final wasRegistered =
+        _transaction != null && _transactionShowsRegistered(_transaction!);
     setState(() {
       _transaction = status;
     });
@@ -611,6 +625,19 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
       _awaitingExternalPaymentReturn = false;
       _stopPolling();
     }
+    if (!wasRegistered && _transactionShowsRegistered(status)) {
+      _onRegistrationConfirmed();
+    }
+  }
+
+  /// Vua dang ky thanh cong: tai lai si so/trang thai cua lop va bao cac danh
+  /// sach lop tai lai de hien giong man nay.
+  void _onRegistrationConfirmed() {
+    unawaited(_loadLatestSession());
+    unawaited(_loadBookingStatus());
+    unawaited(_loadTutorReviewStatus());
+    unawaited(_loadComplaintStatus());
+    ref.read(classDataVersionProvider.notifier).bump();
   }
 
   void _stopPolling() {
@@ -706,7 +733,10 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
                 vi: 'Đăng ký thành công',
               )
             : transaction.isRefundedBecauseClassFull
-            ? strings.text(en: 'This class just filled up', vi: 'Lớp vừa đủ học viên')
+            ? strings.text(
+                en: 'This class just filled up',
+                vi: 'Lớp vừa đủ học viên',
+              )
             : strings.text(en: 'Payment status', vi: 'Trạng thái thanh toán'),
         message: transaction.isRefundedBecauseClassFull
             ? strings.text(
@@ -944,6 +974,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
           _inWaitlist = status.inWaitlist;
           _waitlistCount = status.count;
         });
+        ref.read(classDataVersionProvider.notifier).bump();
         showSnackBar(
           context,
           status.inWaitlist
@@ -961,13 +992,16 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
 
   void _browseSimilarClasses() {
     final session = _session;
-    final topic = session.topic ?? (session.tags.isNotEmpty ? session.tags.first : null);
-    ref.read(classBrowseRequestProvider.notifier).request(
-      ClassBrowseQuery(
-        topics: topic == null ? const {} : {topic},
-        hideFull: true,
-      ),
-    );
+    final topic =
+        session.topic ?? (session.tags.isNotEmpty ? session.tags.first : null);
+    ref
+        .read(classBrowseRequestProvider.notifier)
+        .request(
+          ClassBrowseQuery(
+            topics: topic == null ? const {} : {topic},
+            hideFull: true,
+          ),
+        );
     if (context.canPop()) {
       context.pop();
     } else {
@@ -1038,7 +1072,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
                   inWaitlist: _inWaitlist ?? session.inWaitlist,
                   waitlistCount: _waitlistCount ?? session.waitlistCount,
                   busy: _togglingWaitlist,
-                  topic: session.topic ??
+                  topic:
+                      session.topic ??
                       (session.tags.isNotEmpty ? session.tags.first : null),
                   onToggleWaitlist: _toggleWaitlist,
                   onBrowseSimilar: _browseSimilarClasses,
@@ -1101,7 +1136,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
                 padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 0),
                 child: _HeroCard(
                   imageUrl: session.imageUrl,
-                  statusText: strings.classStatusLabel(session.statusText),
+                  statusText: strings.classStatusLabel(session.displayStatus),
                 ),
               ),
               const SizedBox(height: 14),
@@ -1963,7 +1998,6 @@ class _GradientPlaceholder extends StatelessWidget {
   }
 }
 
-
 class _ClassFullActionCard extends StatelessWidget {
   final int current;
   final int max;
@@ -2001,7 +2035,11 @@ class _ClassFullActionCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.lock_outline_rounded, size: 18, color: cs.onSurfaceVariant),
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 18,
+              color: cs.onSurfaceVariant,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

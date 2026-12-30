@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 from middleware.auth_middleware import auth_middleware
+from models.booking import Booking
+from models.class_ import Class
 from models.student_profile import StudentProfile
 from models.teacher_profile import TeacherProfile
 from models.user import User
@@ -50,6 +52,19 @@ def _map_payout_bank_verification_error_detail(exc: PaymentGatewayError) -> str:
     return f"Không thể kiểm tra tài khoản ngân hàng lúc này: {message}"
 
 
+def _teacher_student_count(db: Session, teacher_id: str) -> int:
+    """So hoc vien khac nhau da dang ky thanh cong cac lop cua giao vien (cung dieu kien voi si so lop)."""
+    return (
+        db.query(func.count(func.distinct(Booking.student_id)))
+        .join(Class, Booking.class_id == Class.id)
+        .filter(
+            Class.teacher_id == teacher_id,
+            Booking.status.in_(["confirmed", "completed"]),
+        )
+        .scalar()
+    ) or 0
+
+
 def _serialize_profile(
     user: User,
     student_profile: StudentProfile | None,
@@ -57,6 +72,7 @@ def _serialize_profile(
     *,
     include_private_user_fields: bool = True,
     include_sensitive_bank_fields: bool = False,
+    total_students: int = 0,
 ) -> dict:
     data = {
         "id": user.id,
@@ -131,7 +147,8 @@ def _serialize_profile(
                 ),
                 "years_of_experience": teacher_profile.years_experience if teacher_profile else 0,
                 "rating": float(teacher_profile.rating_avg) if teacher_profile else 0.0,
-                "total_students": teacher_profile.total_sessions if teacher_profile else 0,
+                "total_students": total_students,
+                "total_sessions": int(teacher_profile.total_sessions or 0) if teacher_profile else 0,
                 "bio": teacher_profile.bio if teacher_profile else None,
                 "hourly_rate": None,
                 "certifications": list(teacher_profile.certifications or []) if teacher_profile else [],
@@ -214,6 +231,7 @@ def get_my_profile(
         teacher_profile,
         include_private_user_fields=True,
         include_sensitive_bank_fields=user.role in {"teacher", "student"},
+        total_students=_teacher_student_count(db, user.id) if teacher_profile else 0,
     )
 
 
@@ -244,6 +262,7 @@ def get_user_profile(
         teacher_profile,
         include_private_user_fields=requester.role == "admin" or requester.id == user.id,
         include_sensitive_bank_fields=requester.role == "admin" or requester.id == user.id,
+        total_students=_teacher_student_count(db, user.id) if teacher_profile else 0,
     )
 
 
@@ -351,6 +370,7 @@ def update_my_profile(
         teacher_profile,
         include_private_user_fields=True,
         include_sensitive_bank_fields=user.role in {"teacher", "student"},
+        total_students=_teacher_student_count(db, user.id) if teacher_profile else 0,
     )
 
 

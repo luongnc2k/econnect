@@ -1,3 +1,4 @@
+import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/theme/app_pallete.dart';
 import 'package:flutter/material.dart';
 
@@ -20,6 +21,7 @@ class ClassDetailTeacherCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final strings = AppStrings(Localizations.localeOf(context).languageCode);
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
     return GestureDetector(
@@ -77,8 +79,11 @@ class ClassDetailTeacherCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        '${rating ?? ''}'
-                        '${sessionCount != null ? ' · $sessionCount buổi' : ''}',
+                        [
+                          if (rating != null) strings.ratingText(rating!),
+                          if (sessionCount != null)
+                            strings.sessionsTaughtText(sessionCount!),
+                        ].join(' · '),
                         style: TextStyle(
                           fontSize: 11,
                           color: cs.onSurfaceVariant,

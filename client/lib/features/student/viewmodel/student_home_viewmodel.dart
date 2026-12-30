@@ -2,6 +2,7 @@ import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/model/student_home_state.dart';
 import 'package:client/features/student/repositories/student_remote_repository.dart';
+import 'package:client/features/student/viewmodel/class_data_version.dart';
 import 'package:client/testing/manual_test_mocks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart' show Left, Right;
@@ -20,6 +21,7 @@ class StudentHomeViewModel extends Notifier<StudentHomeState> {
   @override
   StudentHomeState build() {
     final user = ref.watch(currentUserProvider);
+    ref.listen(classDataVersionProvider, (_, _) => refresh());
     final initialClasses = ManualTestMocks.enabled
         ? ManualTestMocks.mockClasses
         : const <ClassSession>[];
@@ -38,7 +40,20 @@ class StudentHomeViewModel extends Notifier<StudentHomeState> {
   }
 
   Future<void> _loadHomeData(String token) async {
-    await Future.wait([_loadClasses(token), _loadFeaturedTeachers(token)]);
+    await Future.wait([
+      _loadClasses(token),
+      _loadFeaturedTeachers(token),
+      _loadMyClasses(token),
+    ]);
+  }
+
+  Future<void> _loadMyClasses(String token) async {
+    final result = await ref
+        .read(studentRemoteRepositoryProvider)
+        .getRegisteredClasses(token);
+    if (result case Right(value: final classes)) {
+      state = state.copyWith(myClasses: classes, error: state.error);
+    }
   }
 
   Future<void> _loadClasses(

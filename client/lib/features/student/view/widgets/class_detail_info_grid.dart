@@ -1,5 +1,6 @@
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/features/student/model/class_session.dart';
+import 'package:client/features/student/view/widgets/class_list_items.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,6 +15,8 @@ class ClassDetailInfoGrid extends StatelessWidget {
     final hasLocationAddress =
         session.locationAddress != null &&
         session.locationAddress!.trim().isNotEmpty;
+    final endLabel = classSessionEndLabel(session);
+    final levelLabel = classSessionLevelLabel(session, strings);
 
     final items = [
       if (session.classCode != null)
@@ -34,19 +37,19 @@ class ClassDetailInfoGrid extends StatelessWidget {
       _InfoItem(
         icon: Icons.access_time_rounded,
         label: strings.text(en: 'Start', vi: 'Bắt đầu'),
-        value: session.displayStartTimeText,
+        value: classSessionStartLabel(session),
       ),
-      if (session.displayEndTimeText != null)
+      if (endLabel != null)
         _InfoItem(
           icon: Icons.timer_outlined,
           label: strings.text(en: 'End', vi: 'Kết thúc'),
-          value: session.displayEndTimeText!,
+          value: endLabel,
         ),
-      if (session.dateText != null)
+      if (session.startDateTime != null || session.dateText != null)
         _InfoItem(
           icon: Icons.calendar_today_outlined,
           label: strings.text(en: 'Date', vi: 'Ngày'),
-          value: strings.classDateText(session.dateText) ?? session.dateText!,
+          value: classSessionDateLabel(session, strings),
         ),
       if (session.slotText != null)
         _InfoItem(
@@ -54,11 +57,11 @@ class ClassDetailInfoGrid extends StatelessWidget {
           label: strings.text(en: 'Slots', vi: 'Số lượng'),
           value: strings.classSlotText(session.slotText) ?? session.slotText!,
         ),
-      if (session.levelText != null)
+      if (levelLabel.isNotEmpty)
         _InfoItem(
           icon: Icons.bar_chart_rounded,
           label: strings.text(en: 'Level', vi: 'Trình độ'),
-          value: session.levelText!,
+          value: levelLabel,
         ),
       _InfoItem(
         icon: Icons.payments_outlined,

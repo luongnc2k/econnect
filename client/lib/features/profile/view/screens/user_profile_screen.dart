@@ -208,7 +208,7 @@ class UserProfileScreen extends ConsumerWidget {
                     ),
                     ProfileInfoItem(
                       label: strings.text(en: 'Rating', vi: 'Đánh giá'),
-                      value: profile.rating.toStringAsFixed(1),
+                      value: strings.ratingText(profile.rating),
                     ),
                     ProfileInfoItem(
                       label: strings.text(en: 'Students', vi: 'Số học viên'),

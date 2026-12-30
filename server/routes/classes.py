@@ -5,7 +5,7 @@ from typing import Optional
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import case, func, or_
+from sqlalchemy import and_, case, func, or_
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -441,11 +441,17 @@ def get_my_classes(
         .filter(Class.teacher_id == teacher.id)
     )
 
+    # Lop dang dien ra van thuoc "sap day" cho den khi ket thuc.
     if past:
-        query = query.filter(Class.start_time <= now).order_by(Class.start_time.desc())
+        query = query.filter(
+            or_(
+                Class.end_time <= now,
+                and_(Class.start_time <= now, Class.status != "scheduled"),
+            )
+        ).order_by(Class.start_time.desc())
     else:
         query = query.filter(
-            Class.start_time > now,
+            Class.end_time > now,
             Class.status == "scheduled",
         ).order_by(Class.start_time.asc())
 
@@ -636,10 +642,11 @@ def get_registered_classes(
         )
     )
 
+    # Lop dang dien ra van thuoc "sap hoc" cho den khi ket thuc.
     if past:
-        query = query.filter(Class.start_time <= now).order_by(Class.start_time.desc())
+        query = query.filter(Class.end_time <= now).order_by(Class.start_time.desc())
     else:
-        query = query.filter(Class.start_time > now).order_by(Class.start_time.asc())
+        query = query.filter(Class.end_time > now).order_by(Class.start_time.asc())
 
     rows = query.all()
     location_notes_lookup = _build_location_notes_lookup(
@@ -866,7 +873,11 @@ def get_class_detail(
     bookings = (
         db.query(Booking, User)
         .join(User, Booking.student_id == User.id)
-        .filter(Booking.class_id == class_id, Booking.status != "cancelled")
+        # Cung dieu kien voi current_participants: chi hoc vien da thanh toan thanh cong.
+        .filter(
+            Booking.class_id == class_id,
+            Booking.status.in_(["confirmed", "completed"]),
+        )
         .order_by(Booking.booked_at.asc())
         .all()
     )

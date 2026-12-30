@@ -40,11 +40,7 @@ class TeacherCardWidget extends StatelessWidget {
         : reviewCount == 1
         ? '(1 review)'
         : '($reviewCount reviews)';
-    final sessionText = strings.isVietnamese
-        ? '$sessionCount buổi dạy'
-        : sessionCount == 1
-        ? '1 session taught'
-        : '$sessionCount sessions taught';
+    final sessionText = strings.sessionsTaughtText(sessionCount);
 
     return InkWell(
       onTap: onTap,
@@ -106,7 +102,7 @@ class TeacherCardWidget extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        rating.toStringAsFixed(1),
+                        strings.ratingText(rating),
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,

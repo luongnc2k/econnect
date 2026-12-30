@@ -2207,6 +2207,25 @@ def _build_payout_payment(
     return payout_payment
 
 
+def _refresh_teacher_session_count(db: Session, teacher_id: str) -> None:
+    """total_sessions = so lop da hoan thanh co hoc vien (hien thi "N buoi day")."""
+    db.flush()
+    count = (
+        db.query(func.count(Class.id))
+        .filter(
+            Class.teacher_id == teacher_id,
+            Class.status == "completed",
+            Class.current_participants > 0,
+        )
+        .scalar()
+    ) or 0
+    teacher_profile = (
+        db.query(TeacherProfile).filter(TeacherProfile.user_id == teacher_id).first()
+    )
+    if teacher_profile:
+        teacher_profile.total_sessions = int(count)
+
+
 def _apply_class_payout_state(
     *,
     cls: Class,
@@ -2271,6 +2290,7 @@ def _create_payout_attempt(
         payout_result=payout_result,
         processed_at=processed_at,
     )
+    _refresh_teacher_session_count(db, cls.teacher_id)
     if payout_result.local_status == "failed":
         _log_payout_failure(
             kind="tutor_payout",
@@ -2933,6 +2953,7 @@ def release_eligible_payouts(
                 )
             elif cls.status == "scheduled":
                 cls.status = "completed"
+                _refresh_teacher_session_count(db, cls.teacher_id)
             continue
 
         try:
@@ -2956,6 +2977,7 @@ def release_eligible_payouts(
             cls.tutor_payout_status = "failed"
             cls.tutor_payout_amount = payout_amount
             cls.tutor_paid_at = None
+            _refresh_teacher_session_count(db, cls.teacher_id)
             _log_payout_failure(
                 kind="release_eligible_payouts",
                 cls=cls,

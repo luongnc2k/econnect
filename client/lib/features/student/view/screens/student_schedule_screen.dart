@@ -7,6 +7,7 @@ import 'package:client/features/schedule/view/widgets/schedule_calendar.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/repositories/student_remote_repository.dart';
 import 'package:client/features/student/view/widgets/upcoming_classlist_widget.dart';
+import 'package:client/features/student/viewmodel/class_data_version.dart';
 import 'package:client/testing/manual_test_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -116,6 +117,7 @@ class _StudentScheduleScreenState extends ConsumerState<StudentScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(classDataVersionProvider, (_, _) => unawaited(_loadClasses()));
     final cs = Theme.of(context).colorScheme;
     final strings = ref.watch(appStringsProvider);
     final visibleClasses = _showPast ? _selectedDateClasses() : _classes;

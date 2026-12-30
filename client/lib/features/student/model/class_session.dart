@@ -1,3 +1,4 @@
+import 'package:client/features/student/model/class_session_mapper.dart';
 import 'package:client/features/student/model/enrolled_student_preview.dart';
 
 class ClassSession {
@@ -101,6 +102,20 @@ class ClassSession {
     if (current == null || max == null) return null;
     return (max - current).clamp(0, max);
   }
+
+  /// Trang thai de hien thi. Server giu `scheduled` (OPEN) suot buoi hoc va
+  /// den khi job chi tra chay, nen suy ra theo gio: dang hoc -> LIVE, da qua
+  /// gio ket thuc -> ENDED.
+  String displayStatusAt(DateTime now) {
+    if (statusText != 'OPEN') return statusText;
+    final start = startDateTime;
+    final end = endDateTime;
+    if (end != null && !now.isBefore(end)) return 'ENDED';
+    if (start != null && !now.isBefore(start)) return 'LIVE';
+    return statusText;
+  }
+
+  String get displayStatus => displayStatusAt(ClassSessionMapper.vietnamNow());
 
   /// Thoi luong buoi hoc (phut), null neu thieu gio ket thuc.
   int? get durationMinutes {

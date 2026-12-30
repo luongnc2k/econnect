@@ -2,6 +2,7 @@ import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/widgets/app_tag_chip.dart';
 import 'package:client/core/widgets/status_badge.dart';
 import 'package:client/features/student/model/class_session.dart';
+import 'package:client/features/student/view/widgets/class_list_items.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -51,7 +52,7 @@ class TutorClassCardWidget extends StatelessWidget {
                       top: 8,
                       left: 8,
                       child: StatusBadge(
-                        label: strings.classStatusLabel(session.statusText),
+                        label: strings.classStatusLabel(session.displayStatus),
                       ),
                     ),
                   ],
@@ -88,8 +89,7 @@ class TutorClassCardWidget extends StatelessWidget {
                     // Time row
                     _IconRow(
                       icon: Icons.schedule_rounded,
-                      text:
-                          '${strings.classDateText(session.dateText) ?? ''} · ${strings.classTimeText(session.timeText)}',
+                      text: classSessionDayTimeLabel(session, strings),
                       cs: cs,
                     ),
                     const SizedBox(height: 4),

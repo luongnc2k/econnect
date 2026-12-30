@@ -82,6 +82,10 @@ class ClassSessionMapper {
     );
   }
 
+  /// Gio hien tai theo gio Viet Nam, cung he quy chieu voi
+  /// startDateTime/endDateTime (khong phu thuoc mui gio cua may).
+  static DateTime vietnamNow() => parseBackendTime(DateTime.now().toUtc());
+
   static String formatTime(DateTime dt) {
     final diff = _dayDiff(dt);
     final hh = dt.hour.toString().padLeft(2, '0');
@@ -143,7 +147,7 @@ class ClassSessionMapper {
   };
 
   static int _dayDiff(DateTime dt) {
-    final now = DateTime.now();
+    final now = vietnamNow();
     final today = DateTime(now.year, now.month, now.day);
     final classDay = DateTime(dt.year, dt.month, dt.day);
     return classDay.difference(today).inDays;

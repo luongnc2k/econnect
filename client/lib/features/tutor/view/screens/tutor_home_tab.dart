@@ -4,6 +4,7 @@ import 'package:client/core/router/app_router.dart';
 import 'package:client/core/theme/app_pallete.dart';
 import 'package:client/core/utils.dart';
 import 'package:client/features/student/model/class_session.dart';
+import 'package:client/features/student/view/widgets/class_list_items.dart';
 import 'package:client/features/student/view/widgets/featured_teacher_list_widget.dart';
 import 'package:client/features/student/view/widgets/home_header_widget.dart';
 import 'package:client/features/student/view/widgets/section_header_widget.dart';
@@ -294,7 +295,7 @@ class _TodayBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${first.timeText} · ${first.title}',
+                    '${classSessionStartLabel(first)} · ${first.title}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

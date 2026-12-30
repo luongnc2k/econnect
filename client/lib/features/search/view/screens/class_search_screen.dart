@@ -9,6 +9,7 @@ import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/repositories/student_remote_repository.dart';
 import 'package:client/features/student/view/widgets/class_list_items.dart';
+import 'package:client/features/student/viewmodel/class_data_version.dart';
 import 'package:client/testing/manual_test_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -240,6 +241,7 @@ class _ClassSearchScreenState extends ConsumerState<ClassSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(classDataVersionProvider, (_, _) => unawaited(_reload()));
     final strings = ref.watch(appStringsProvider);
     final cs = Theme.of(context).colorScheme;
 
@@ -285,10 +287,7 @@ class _ClassSearchScreenState extends ConsumerState<ClassSearchScreen> {
                       : _updateQuery(_query.copyWith(datePreset: preset)),
                 ),
                 const SizedBox(height: 8),
-                _ActiveFilterRow(
-                  query: _query,
-                  onChanged: _updateQuery,
-                ),
+                _ActiveFilterRow(query: _query, onChanged: _updateQuery),
               ],
             ),
           ),
@@ -456,7 +455,10 @@ class _ActiveFilterRow extends StatelessWidget {
     }
 
     for (final topic in query.topics) {
-      add(topic, () => query.copyWith(topics: {...query.topics}..remove(topic)));
+      add(
+        topic,
+        () => query.copyWith(topics: {...query.topics}..remove(topic)),
+      );
     }
     for (final level in query.levels) {
       add(
@@ -508,7 +510,10 @@ class _ActiveFilterRow extends StatelessWidget {
           onSelected: (sort) => onChanged(query.copyWith(sort: sort)),
           itemBuilder: (_) => [
             for (final sort in ClassSort.values)
-              PopupMenuItem(value: sort, child: Text(classSortLabel(sort, strings))),
+              PopupMenuItem(
+                value: sort,
+                child: Text(classSortLabel(sort, strings)),
+              ),
           ],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
@@ -620,7 +625,10 @@ class _GroupedClassList extends StatelessWidget {
         final session = entry as ClassSession;
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: ClassCompactTile(session: session, onTap: () => onTap(session)),
+          child: ClassCompactTile(
+            session: session,
+            onTap: () => onTap(session),
+          ),
         );
       },
     );

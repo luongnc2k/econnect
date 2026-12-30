@@ -109,8 +109,8 @@ class MyProfileHeader extends StatelessWidget {
                 Chip(
                   avatar: const Icon(Icons.star, size: 18, color: Colors.amber),
                   label: Text(
-                    (profile as TeacherMyProfileModel).rating.toStringAsFixed(
-                      1,
+                    strings.ratingText(
+                      (profile as TeacherMyProfileModel).rating,
                     ),
                   ),
                 ),

@@ -3,6 +3,9 @@ import 'package:client/features/student/model/teacher_preview.dart';
 
 class StudentHomeState {
   final List<ClassSession> classes;
+
+  /// Lop da dang ky chua ket thuc (gom ca lop dang dien ra) cho banner Hom nay.
+  final List<ClassSession> myClasses;
   final List<TeacherPreview> teachers;
   final List<String> categories;
   final String selectedCategory;
@@ -11,6 +14,7 @@ class StudentHomeState {
 
   const StudentHomeState({
     required this.classes,
+    this.myClasses = const [],
     required this.teachers,
     required this.categories,
     required this.selectedCategory,
@@ -20,6 +24,7 @@ class StudentHomeState {
 
   StudentHomeState copyWith({
     List<ClassSession>? classes,
+    List<ClassSession>? myClasses,
     List<TeacherPreview>? teachers,
     List<String>? categories,
     String? selectedCategory,
@@ -28,6 +33,7 @@ class StudentHomeState {
   }) {
     return StudentHomeState(
       classes: classes ?? this.classes,
+      myClasses: myClasses ?? this.myClasses,
       teachers: teachers ?? this.teachers,
       categories: categories ?? this.categories,
       selectedCategory: selectedCategory ?? this.selectedCategory,

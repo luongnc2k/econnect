@@ -5,6 +5,7 @@ import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/core/widgets/learning_material_card.dart';
 import 'package:client/features/payments/repositories/payments_remote_repository.dart';
 import 'package:client/features/student/model/class_session.dart';
+import 'package:client/features/student/view/widgets/class_list_items.dart';
 import 'package:client/features/tutor/model/enrolled_student.dart';
 import 'package:client/features/tutor/repositories/tutor_remote_repository.dart';
 import 'package:client/features/tutor/viewmodel/tutor_class_detail_viewmodel.dart';
@@ -47,19 +48,6 @@ class _TutorClassDetailScreenState
         normalized == 'HUY' ||
         normalized == 'CANCELLED' ||
         normalized == 'CANCELED';
-  }
-
-  String _localizedClassStatus(String status, AppStrings strings) {
-    final normalized = status.toUpperCase();
-    if (_isCancelledStatus(status)) {
-      return strings.text(en: 'Cancelled', vi: 'Hủy');
-    }
-    return switch (normalized) {
-      'OPEN' => strings.text(en: 'Open', vi: 'Đang mở'),
-      'DONE' || 'COMPLETED' => strings.text(en: 'Completed', vi: 'Hoàn thành'),
-      'ONGOING' => strings.text(en: 'Ongoing', vi: 'Đang diễn ra'),
-      _ => status,
-    };
   }
 
   bool get _canCancelClass {
@@ -279,7 +267,9 @@ class _TutorClassDetailScreenState
                         ),
                       if (session.tags.isNotEmpty) const SizedBox(width: 8),
                       _Chip(
-                        label: _localizedClassStatus(_statusLabel, strings),
+                        label: strings.classStatusLabel(
+                          _isCancelled ? 'cancelled' : session.displayStatus,
+                        ),
                         color: _isCancelled
                             ? cs.errorContainer
                             : cs.secondaryContainer,
@@ -503,22 +493,22 @@ class _InfoGrid extends StatelessWidget {
           _InfoRow(
             icon: Icons.calendar_today_outlined,
             label: strings.text(en: 'Date', vi: 'Ngày'),
-            value: strings.classDateText(session.dateText) ?? '--',
+            value: classSessionDateLabel(session, strings),
             cs: cs,
           ),
           const SizedBox(height: 12),
           _InfoRow(
             icon: Icons.schedule_rounded,
             label: strings.text(en: 'Start', vi: 'Bắt đầu'),
-            value: session.displayStartTimeText,
+            value: classSessionStartLabel(session),
             cs: cs,
           ),
-          if (session.displayEndTimeText != null) ...[
+          if (classSessionEndLabel(session) != null) ...[
             const SizedBox(height: 12),
             _InfoRow(
               icon: Icons.timer_outlined,
               label: strings.text(en: 'End', vi: 'Kết thúc'),
-              value: session.displayEndTimeText!,
+              value: classSessionEndLabel(session)!,
               cs: cs,
             ),
           ],

@@ -72,6 +72,19 @@ class AppStrings {
   String text({required String en, required String vi}) =>
       isVietnamese ? vi : en;
 
+  /// Diem danh gia 1 chu so thap phan, dau phay khi tieng Viet ("4,8").
+  String ratingText(num value) {
+    final fixed = value.toStringAsFixed(1);
+    return isVietnamese ? fixed.replaceAll('.', ',') : fixed;
+  }
+
+  /// "120 buoi day" / "120 sessions taught".
+  String sessionsTaughtText(int count) => isVietnamese
+      ? '$count buổi dạy'
+      : count == 1
+      ? '1 session taught'
+      : '$count sessions taught';
+
   String get language => isVietnamese ? 'Ngôn ngữ' : 'Language';
   String get loginTitle => isVietnamese ? 'Đăng nhập' : 'Sign in';
   String get loginSubtitle =>
@@ -172,6 +185,7 @@ class AppStrings {
     return switch (normalized) {
       'OPEN' || 'SCHEDULED' => text(en: 'Open', vi: 'Đang mở'),
       'LIVE' || 'ONGOING' => text(en: 'Live', vi: 'Đang diễn ra'),
+      'ENDED' => text(en: 'Ended', vi: 'Đã kết thúc'),
       'DONE' || 'COMPLETED' => text(en: 'Completed', vi: 'Hoàn thành'),
       'HUỶ' ||
       'HỦY' ||

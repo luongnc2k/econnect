@@ -28,7 +28,7 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 | GET | `/profile/me` | U | Hồ sơ của tôi (kèm hồ sơ học viên/gia sư) | FR-PROF-01 |
 | PUT | `/profile/me` | U | Cập nhật hồ sơ, tài khoản ngân hàng | FR-PROF-01, 03 |
 | POST | `/profile/me/payout-bank-account/verify` | T | Xác minh tài khoản nhận tiền với payOS | FR-PROF-03 |
-| GET | `/profile/{user_id}` | U | Hồ sơ công khai | FR-PROF-05 |
+| GET | `/profile/{user_id}` | U | Hồ sơ công khai. Gia sư: `total_students` = số học viên khác nhau đã đăng ký thành công, `total_sessions` = số lớp đã hoàn thành có học viên | FR-PROF-05 |
 | GET | `/profile/featured-teachers` | U | Giảng viên nổi bật | FR-DISC-02 |
 | GET | `/users/search` | U | Tìm người dùng | FR-DISC-03 |
 | POST | `/upload/avatar` · `/upload/thumbnail` · `/upload/teacher-document` · `/upload/class-material` | U/T | Tải tệp lên GCS (local: `uploads/`) | FR-PROF-02, FR-CLS-01 |
@@ -40,10 +40,10 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 | GET | `/classes/filter-options` | U | Chủ đề kèm số lớp, danh sách quận, trình độ | FR-DISC-07 |
 | POST / DELETE | `/classes/{class_id}/waitlist` | S | Bật/tắt Báo tôi khi có chỗ. POST chỉ cho lớp `scheduled`, chưa bắt đầu, đã đủ, học viên chưa đăng ký; trả `{class_id, in_waitlist, waitlist_count}` | FR-BOOK-07 |
 | GET | `/classes/by-code/{class_code}` | U | Tra lớp theo mã | FR-DISC-03 |
-| GET | `/classes/{class_id}` | U | Chi tiết lớp | FR-DISC-04 |
+| GET | `/classes/{class_id}` | T | Chi tiết lớp của gia sư; `enrolled_students` chỉ gồm booking `confirmed`/`completed` (khớp `current_participants`) | FR-DISC-04 |
 | GET | `/classes/{class_id}/my-booking-status` | S | Trạng thái đăng ký của tôi | FR-BOOK-04 |
-| GET | `/classes/registered` | S | Lớp tôi đã đăng ký (lịch học) | FR-BOOK-05 |
-| GET | `/classes/my` | T | Lớp tôi dạy | FR-CLS-06 |
+| GET | `/classes/registered` | S | Lớp tôi đã đăng ký (lịch học). Sắp học = `end_time > now` (gồm lớp đang diễn ra), `past=true` = đã kết thúc | FR-BOOK-05 |
+| GET | `/classes/my` | T | Lớp tôi dạy. Sắp dạy = `scheduled` và `end_time > now` (gồm lớp đang diễn ra) | FR-CLS-06 |
 | GET | `/classes/income` | T | Thống kê thu nhập | FR-CLS-06 |
 | GET/PUT | `/classes/{class_id}/my-tutor-review` | S | Xem/gửi đánh giá gia sư | FR-REV-01 |
 | POST | `/classes` | T | Tạo lớp trực tiếp, **bị chặn** khi `ALLOW_DIRECT_CLASS_CREATION=false` (production) | — |

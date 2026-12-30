@@ -80,7 +80,9 @@ class _MyProfileViewState extends ConsumerState<MyProfileView> {
                       ),
                     ),
                     IconButton(
-                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close),
                     ),
@@ -271,7 +273,7 @@ class _MyProfileViewState extends ConsumerState<MyProfileView> {
                 ),
                 ProfileInfoItem(
                   label: strings.text(en: 'Rating', vi: 'Đánh giá'),
-                  value: profile.rating.toStringAsFixed(1),
+                  value: strings.ratingText(profile.rating),
                 ),
                 ProfileInfoItem(
                   label: strings.text(en: 'Students', vi: 'Số học viên'),

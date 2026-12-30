@@ -2,6 +2,7 @@ import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/theme/app_pallete.dart';
 import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
+import 'package:client/features/student/model/class_session_mapper.dart';
 import 'package:flutter/material.dart';
 
 /// Thong tin co ban de luot xem lop (khong co anh bia). Chi tiet day du nam o
@@ -23,13 +24,40 @@ String classDayTimeLabel(DateTime d, AppStrings strings) =>
 
 String classTopicLevelLabel(ClassSession s, AppStrings strings) {
   final topic = s.topic ?? (s.tags.isNotEmpty ? s.tags.first : '');
-  final level = switch (s.level) {
-    'beginner' => strings.text(en: 'Beginner', vi: 'Cơ bản'),
-    'intermediate' => strings.text(en: 'Intermediate', vi: 'Trung cấp'),
-    'advanced' => strings.text(en: 'Advanced', vi: 'Nâng cao'),
-    _ => s.levelText ?? '',
-  };
+  final level = classSessionLevelLabel(s, strings);
   return [topic, level].where((p) => p.trim().isNotEmpty).join(' · ');
+}
+
+/// Trinh do cua lop, cung nhan o moi man ("Cơ bản" / "Trung cấp" / "Nâng cao").
+String classSessionLevelLabel(ClassSession s, AppStrings strings) {
+  final level = s.level;
+  return level == null ? (s.levelText ?? '') : classLevelLabel(level, strings);
+}
+
+/// Ngay hoc: "Hôm nay, 03/01" / "Thứ Bảy, 03/01" (giong tieu de nhom ngay).
+String classSessionDateLabel(ClassSession s, AppStrings strings) {
+  final start = s.startDateTime;
+  if (start == null) return strings.classDateText(s.dateText) ?? '--';
+  return classDayHeader(start, strings);
+}
+
+/// Gio bat dau "18:00" (ngay da nam o o Ngay rieng).
+String classSessionStartLabel(ClassSession s) {
+  final start = s.startDateTime;
+  return start == null ? s.displayStartTimeText : classTimeLabel(start);
+}
+
+String? classSessionEndLabel(ClassSession s) {
+  final end = s.endDateTime;
+  return end == null ? s.displayEndTimeText : classTimeLabel(end);
+}
+
+/// Mot dong ngay gio cho the lop: "T7 03/01 · 18:00".
+String classSessionDayTimeLabel(ClassSession s, AppStrings strings) {
+  final start = s.startDateTime;
+  return start == null
+      ? strings.classTimeText(s.timeText)
+      : classDayTimeLabel(start, strings);
 }
 
 String classLevelLabel(String level, AppStrings strings) => switch (level) {
@@ -67,19 +95,37 @@ String classPriceRangeLabel(int? min, int? max, AppStrings strings) {
   if (min != null && max != null) {
     return '${classMoneyLabel(min)} – ${classMoneyLabel(max)}';
   }
-  if (min != null) return strings.text(en: 'From ', vi: 'Từ ') + classMoneyLabel(min);
+  if (min != null)
+    return strings.text(en: 'From ', vi: 'Từ ') + classMoneyLabel(min);
   return strings.text(en: 'Up to ', vi: 'Đến ') + classMoneyLabel(max ?? 0);
 }
 
 String classDayHeader(DateTime day, AppStrings strings) {
-  const vi = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
-  const en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  final now = DateTime.now();
+  const vi = [
+    'Thứ Hai',
+    'Thứ Ba',
+    'Thứ Tư',
+    'Thứ Năm',
+    'Thứ Sáu',
+    'Thứ Bảy',
+    'Chủ Nhật',
+  ];
+  const en = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  final now = ClassSessionMapper.vietnamNow();
   final today = DateTime(now.year, now.month, now.day);
-  final diff = day.difference(today).inDays;
+  final diff = DateTime(day.year, day.month, day.day).difference(today).inDays;
   final date = '${_two(day.day)}/${_two(day.month)}';
   if (diff == 0) return '${strings.text(en: 'Today', vi: 'Hôm nay')}, $date';
-  if (diff == 1) return '${strings.text(en: 'Tomorrow', vi: 'Ngày mai')}, $date';
+  if (diff == 1)
+    return '${strings.text(en: 'Tomorrow', vi: 'Ngày mai')}, $date';
   return '${(strings.isVietnamese ? vi : en)[day.weekday - 1]}, $date';
 }
 
@@ -175,9 +221,7 @@ class ClassTeacherRating extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final rating = session.teacherRating;
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
-    final ratingText = rating == null
-        ? null
-        : rating.toStringAsFixed(1).replaceAll('.', strings.isVietnamese ? ',' : '.');
+    final ratingText = rating == null ? null : strings.ratingText(rating);
     return Row(
       children: [
         Flexible(
@@ -203,7 +247,11 @@ class ClassTeacherRating extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.star_rounded, size: fontSize + 2, color: Pallete.star),
+                Icon(
+                  Icons.star_rounded,
+                  size: fontSize + 2,
+                  color: Pallete.star,
+                ),
                 const SizedBox(width: 2),
                 Text(
                   ratingText,
@@ -265,7 +313,6 @@ class ClassFeedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
-    final start = session.startDateTime;
     return SizedBox(
       width: width,
       child: Material(
@@ -312,9 +359,7 @@ class ClassFeedCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 _MetaLine(
                   icon: Icons.schedule_rounded,
-                  text: start == null
-                      ? session.timeText
-                      : classDayTimeLabel(start, strings),
+                  text: classSessionDayTimeLabel(session, strings),
                 ),
                 const SizedBox(height: 4),
                 _MetaLine(

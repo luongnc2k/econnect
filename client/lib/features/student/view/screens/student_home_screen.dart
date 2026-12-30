@@ -7,6 +7,7 @@ import 'package:client/features/search/view/screens/class_search_screen.dart';
 import 'package:client/features/search/view/widgets/search_bar_widget.dart';
 import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
+import 'package:client/features/student/model/class_session_mapper.dart';
 import 'package:client/features/student/view/widgets/class_list_items.dart';
 import 'package:client/features/student/view/widgets/featured_teacher_list_widget.dart';
 import 'package:client/features/student/view/widgets/home_header_widget.dart';
@@ -63,18 +64,22 @@ class StudentHomeScreen extends ConsumerWidget {
     final state = ref.watch(studentHomeViewModelProvider);
     final strings = ref.watch(appStringsProvider);
     final hPad = responsiveHPad(context);
-    final now = DateTime.now();
+    final now = ClassSessionMapper.vietnamNow();
 
     final classes = state.classes;
     final bookable = classes
         .where((c) => !c.isFull && !c.isRegistered)
         .toList();
-    final todayMine = classes
+    // Lay tu lich da dang ky (gom ca lop dang dien ra), khong tu danh sach kham pha.
+    final mine = state.myClasses.isNotEmpty
+        ? state.myClasses
+        : classes.where((c) => c.isRegistered).toList();
+    final todayMine = mine
         .where(
           (c) =>
-              c.isRegistered &&
               c.startDateTime != null &&
-              _sameDay(c.startDateTime!, now),
+              _sameDay(c.startDateTime!, now) &&
+              (c.endDateTime == null || c.endDateTime!.isAfter(now)),
         )
         .toList();
     final almostFull = bookable.where((c) {
@@ -83,7 +88,8 @@ class StudentHomeScreen extends ConsumerWidget {
     }).toList();
     final weekend = bookable
         .where(
-          (c) => c.startDateTime != null && _isThisWeekend(c.startDateTime!, now),
+          (c) =>
+              c.startDateTime != null && _isThisWeekend(c.startDateTime!, now),
         )
         .toList();
     final topicCounts = <String, int>{};
@@ -146,7 +152,9 @@ class StudentHomeScreen extends ConsumerWidget {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(hPad, _sectionSpacing, hPad, 0),
-                  child: _ErrorBanner(message: strings.loadDataError(state.error!)),
+                  child: _ErrorBanner(
+                    message: strings.loadDataError(state.error!),
+                  ),
                 ),
               )
             else if (bookable.isEmpty)
@@ -199,16 +207,14 @@ class StudentHomeScreen extends ConsumerWidget {
                       counts: topicCounts,
                       onTopic: (topic) =>
                           _openBrowse(ref, ClassBrowseQuery(topics: {topic})),
-                      onSeeAll: () => _openBrowse(ref, const ClassBrowseQuery()),
+                      onSeeAll: () =>
+                          _openBrowse(ref, const ClassBrowseQuery()),
                     ),
                   ),
                 ),
               if (weekend.isNotEmpty)
                 _ClassRowSliver(
-                  title: strings.text(
-                    en: 'This weekend',
-                    vi: 'Cuối tuần này',
-                  ),
+                  title: strings.text(en: 'This weekend', vi: 'Cuối tuần này'),
                   actionText: strings.seeAll,
                   onAction: () => _openBrowse(
                     ref,
@@ -354,9 +360,10 @@ class _TodayClassBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      [session.title, session.district ?? session.location]
-                          .where((p) => p.isNotEmpty)
-                          .join(' · '),
+                      [
+                        session.title,
+                        session.district ?? session.location,
+                      ].where((p) => p.isNotEmpty).join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
