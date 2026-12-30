@@ -47,7 +47,7 @@ Lý do chọn cấu hình tiết kiệm và cách nâng lên khi tải tăng: xe
 | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Kênh thanh toán trên payOS |
 | `PAYOS_PAYOUT_CLIENT_ID`, `PAYOS_PAYOUT_API_KEY`, `PAYOS_PAYOUT_CHECKSUM_KEY` | Kênh chi (payout) trên payOS |
 
-| `SMTP_USERNAME`, `SMTP_PASSWORD` (chưa tạo) | Gmail riêng của EConnect + App Password, cho mã xác minh email và quên mật khẩu |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Gmail `econnectedu2k@gmail.com` + App Password (tạo 30/12/2026), cho mã xác minh email và quên mật khẩu |
 
 Chỉ hai Owner và `econnect-server` đọc được giá trị secret. `PAYOS_PAYOUT_PARTNER_CODE` không dùng: đây là mã đối tác tích hợp của payOS, chỉ cần khi EConnect là đối tác phần mềm của payOS.
 
