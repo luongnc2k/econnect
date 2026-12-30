@@ -12,7 +12,7 @@ router = APIRouter()
 
 OPERATOR_NAME = "Nguyễn Cao Lương"
 OPERATOR_ADDRESS = "132 Nghi Tân, Đông Mai, Quảng Yên, Quảng Ninh"
-OPERATOR_EMAIL = "econnect@gmail.com"
+OPERATOR_EMAIL = "econnectedu2k@gmail.com"
 HOTLINE = "0335837165"
 EFFECTIVE_DATE = "30/12/2026"
 
