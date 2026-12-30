@@ -16,6 +16,7 @@ import 'package:client/features/profile/viewmodel/my_profile_viewmodel.dart';
 import 'package:client/features/search/view/screens/class_search_screen.dart';
 import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
+import 'package:client/features/student/model/class_session_mapper.dart';
 import 'package:client/features/student/model/student_class_booking_status.dart';
 import 'package:client/features/student/model/student_complaint_status.dart';
 import 'package:client/features/student/model/student_tutor_review_status.dart';
@@ -24,6 +25,7 @@ import 'package:client/features/student/view/widgets/class_complaint_card.dart';
 import 'package:client/features/student/view/widgets/class_detail_enrolled_avatars.dart';
 import 'package:client/features/student/view/widgets/class_detail_info_grid.dart';
 import 'package:client/features/student/view/widgets/class_detail_teacher_card.dart';
+import 'package:client/features/student/view/widgets/class_list_items.dart';
 import 'package:client/features/student/viewmodel/class_data_version.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter/material.dart';
@@ -68,6 +70,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
   bool? _inWaitlist;
   int? _waitlistCount;
   bool _togglingWaitlist = false;
+  bool _cancellingBooking = false;
   ClassSession? _latestSession;
   final _reviewCommentController = TextEditingController();
 
@@ -99,23 +102,32 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
 
   Future<void> _loadLatestSession() async {
     final user = ref.read(currentUserProvider);
+    final classId = widget.session.id?.trim();
     final classCode = widget.session.classCode?.trim();
-    if (user == null || classCode == null || classCode.isEmpty) {
+    if (user == null) {
       return;
     }
-
-    final result = await ref
-        .read(studentRemoteRepositoryProvider)
-        .getClassByCode(user.token, classCode, includePast: true);
+    final repository = ref.read(studentRemoteRepositoryProvider);
+    // Tai theo id (duy nhat); ma lop chi dung cho du lieu cu khong co id.
+    final Either<AppFailure, ClassSession> result;
+    if (classId != null && classId.isNotEmpty) {
+      result = await repository.getClassById(user.token, classId);
+    } else if (classCode != null && classCode.isNotEmpty) {
+      result = await repository.getClassByCode(
+        user.token,
+        classCode,
+        includePast: true,
+      );
+    } else {
+      return;
+    }
     if (!mounted) {
       return;
     }
 
-    if (result is Right<AppFailure, ClassSession>) {
+    if (result case Right(value: final latest)) {
       setState(
-        () => _latestSession = result.value.withLearningMaterialFallback(
-          _session,
-        ),
+        () => _latestSession = latest.withLearningMaterialFallback(_session),
       );
     }
   }
@@ -782,7 +794,13 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
 
     final isRegistered = bookingStatus.isRegistered;
     final isPending = bookingStatus.hasPendingRegistration;
-    final message = isRegistered
+    final isRefunded = bookingStatus.bookingStatus == 'refunded';
+    final message = isRefunded
+        ? strings.text(
+            en: 'This registration was cancelled and the tuition is refunded to your bank account.',
+            vi: 'Đăng ký này đã hủy, học phí được hoàn về tài khoản ngân hàng của bạn.',
+          )
+        : isRegistered
         ? strings.text(
             en: 'You have registered for this class successfully',
             vi: 'Bạn đã đăng ký buổi học thành công',
@@ -952,6 +970,74 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
         .split(RegExp(r'\s+'))
         .where((word) => word.isNotEmpty)
         .length;
+  }
+
+  Future<void> _confirmSelfCancel() async {
+    final bookingId = _bookingStatus?.bookingId;
+    final token = ref.read(currentUserProvider)?.token;
+    if (bookingId == null || token == null || _cancellingBooking) return;
+    final strings = ref.read(appStringsProvider);
+    final amount = _bookingStatus?.tuitionAmount;
+    final amountText = amount == null ? null : classMoneyLabel(amount);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          strings.text(en: 'Cancel registration?', vi: 'Hủy đăng ký buổi học?'),
+        ),
+        content: Text(
+          strings.text(
+            en:
+                'Your seat will be released and ${amountText ?? 'the tuition'} '
+                'will be refunded in full to your bank account.',
+            vi:
+                'Chỗ của bạn sẽ được nhường cho người khác và '
+                '${amountText ?? 'học phí'} được hoàn 100% về tài khoản ngân hàng của bạn.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(strings.text(en: 'Keep my seat', vi: 'Giữ chỗ')),
+          ),
+          FilledButton(
+            key: selfCancelConfirmKey,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(
+              strings.text(en: 'Cancel registration', vi: 'Hủy đăng ký'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _cancellingBooking = true);
+    final result = await ref
+        .read(studentRemoteRepositoryProvider)
+        .cancelBooking(token: token, bookingId: bookingId);
+    if (!mounted) return;
+    setState(() => _cancellingBooking = false);
+    switch (result) {
+      case Left(value: final failure):
+        showSnackBar(context, failure.message);
+        unawaited(_loadBookingStatus());
+      case Right(value: final status):
+        setState(() {
+          _bookingStatus = status;
+          _transaction = null;
+        });
+        unawaited(_loadLatestSession());
+        unawaited(_loadComplaintStatus());
+        ref.read(classDataVersionProvider.notifier).bump();
+        showSnackBar(
+          context,
+          strings.text(
+            en: 'Registration cancelled. Your tuition is being refunded.',
+            vi: 'Đã hủy đăng ký. Học phí đang được hoàn về tài khoản ngân hàng của bạn.',
+          ),
+        );
+    }
   }
 
   Future<void> _toggleWaitlist() async {
@@ -1196,6 +1282,17 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
                     const SizedBox(height: 16),
                     if (statusCardData != null)
                       _StudentRegistrationStatusCard(data: statusCardData),
+                    if (isStudent &&
+                        _bookingStatus?.isRegistered == true &&
+                        (transaction == null ||
+                            _transactionShowsRegistered(transaction))) ...[
+                      const SizedBox(height: 10),
+                      _SelfCancelSection(
+                        status: _bookingStatus!,
+                        busy: _cancellingBooking,
+                        onCancel: _confirmSelfCancel,
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     Text(
                       'Giảng viên',
@@ -1614,6 +1711,71 @@ class _StudentRegistrationStatusCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+const selfCancelButtonKey = Key('class-self-cancel');
+const selfCancelConfirmKey = Key('class-self-cancel-confirm');
+
+/// Nut tu huy dang ky (truoc gio hoc 12 gio) hoac ly do khong huy duoc.
+class _SelfCancelSection extends StatelessWidget {
+  final StudentClassBookingStatus status;
+  final bool busy;
+  final VoidCallback onCancel;
+
+  const _SelfCancelSection({
+    required this.status,
+    required this.busy,
+    required this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final strings = AppStrings(Localizations.localeOf(context).languageCode);
+    if (!status.canSelfCancel) {
+      final reason = status.selfCancelUnavailableReason;
+      if (reason == null) return const SizedBox.shrink();
+      return Text(
+        reason,
+        style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+      );
+    }
+    final deadline = status.selfCancelDeadline;
+    String? deadlineText;
+    if (deadline != null) {
+      final vn = ClassSessionMapper.parseBackendTime(deadline.toUtc());
+      deadlineText = '${classTimeLabel(vn)} ${classDayHeader(vn, strings)}';
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (deadlineText != null)
+          Text(
+            strings.text(
+              en: 'Cancel before $deadlineText for a full refund.',
+              vi: 'Hủy trước $deadlineText để được hoàn 100% học phí.',
+            ),
+            style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+          ),
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          key: selfCancelButtonKey,
+          onPressed: busy ? null : onCancel,
+          icon: busy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.event_busy_outlined),
+          label: Text(
+            strings.text(en: 'Cancel registration', vi: 'Hủy đăng ký'),
+          ),
+          style: OutlinedButton.styleFrom(foregroundColor: cs.error),
+        ),
+      ],
     );
   }
 }

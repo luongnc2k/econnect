@@ -1,3 +1,4 @@
+from class_code import build_class_code
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import uuid
@@ -148,10 +149,7 @@ def test_get_class_by_code_fills_legacy_location_notes_from_learning_locations(
     db_session.add(cls)
     db_session.commit()
 
-    class_code = (
-        f"CLS-{cls.start_time.strftime('%y%m%d')}-"
-        f"{''.join(char for char in cls.id.upper() if char.isalnum())[:4].ljust(4, '0')}"
-    )
+    class_code = build_class_code(cls)
     response = client.get(
         f"/classes/by-code/{class_code}",
         headers=auth_headers(student_token),
@@ -225,10 +223,7 @@ def test_student_can_reopen_past_class_by_code_when_include_past_is_enabled(
     db_session.add(booking)
     db_session.commit()
 
-    class_code = (
-        f"CLS-{cls.start_time.strftime('%y%m%d')}-"
-        f"{''.join(char for char in cls.id.upper() if char.isalnum())[:4].ljust(4, '0')}"
-    )
+    class_code = build_class_code(cls)
 
     default_response = client.get(
         f"/classes/by-code/{class_code}",

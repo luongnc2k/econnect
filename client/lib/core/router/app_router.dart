@@ -1,4 +1,5 @@
 import 'package:client/core/providers/current_user_notifier.dart';
+import 'package:client/features/admin/view/screens/admin_home_screen.dart';
 import 'package:client/features/auth/view/screens/login_screen.dart';
 import 'package:client/features/notifications/view/screens/notifications_screen.dart';
 import 'package:client/features/auth/view/screens/signup_screen.dart';
@@ -43,8 +44,14 @@ abstract class AppRoutes {
   static const teacherCreateClass = '/teacher/create-class';
   static const teacherClassDetail = '/teacher/class';
 
+  static const adminHome = '/admin';
+
   static String homeForRole(String? role) {
-    return role == 'teacher' ? teacherHome : studentHome;
+    return switch (role) {
+      'teacher' => teacherHome,
+      'admin' => adminHome,
+      _ => studentHome,
+    };
   }
 }
 
@@ -108,6 +115,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return AppRoutes.teacherHome;
         }
 
+        // Admin chi dung khu vuc /admin; vai tro khac khong vao duoc /admin.
+        final isAdmin = currentUser.role == 'admin';
+        if (isAdmin &&
+            (path.startsWith('/student') || path.startsWith('/teacher'))) {
+          return AppRoutes.adminHome;
+        }
+        if (!isAdmin && path.startsWith(AppRoutes.adminHome)) {
+          return AppRoutes.homeForRole(currentUser.role);
+        }
+
         // teacher bị vào route student → redirect về teacher home
         if (isTeacher && path.startsWith('/student')) {
           return AppRoutes.teacherHome;
@@ -129,6 +146,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.signup,
         builder: (context, state) => const SignupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminHome,
+        builder: (context, state) => const AdminHomeScreen(),
       ),
       GoRoute(
         path: AppRoutes.notifications,

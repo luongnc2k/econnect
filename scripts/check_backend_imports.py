@@ -17,6 +17,7 @@ MODULES = [
     "routes.auth",
     "routes.notifications",
     "routes.classes",
+    "routes.legal",
     "routes.payments",
     "routes.profile",
     "routes.topics",

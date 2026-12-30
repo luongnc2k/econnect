@@ -90,6 +90,21 @@ class AdminComplaintItem(BaseModel):
     class_end_time: datetime
 
 
+class AdminPaymentIssueItem(BaseModel):
+    """Khoan chi tra/hoan tien that bai can admin thu lai."""
+
+    kind: str  # tutor_payout | student_refund | creation_fee_refund
+    class_id: str
+    class_code: str
+    class_title: str
+    booking_id: Optional[str] = None
+    user_id: str
+    user_name: Optional[str] = None
+    amount: Decimal
+    reason: Optional[str] = None
+    failed_at: Optional[datetime] = None
+
+
 class ResolveComplaintRequest(BaseModel):
     booking_id: str
     is_valid: bool

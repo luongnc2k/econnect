@@ -27,6 +27,8 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 |---|---|---|---|---|
 | GET | `/profile/me` | U | Hồ sơ của tôi (kèm hồ sơ học viên/gia sư) | FR-PROF-01 |
 | PUT | `/profile/me` | U | Cập nhật hồ sơ, tài khoản ngân hàng | FR-PROF-01, 03 |
+| DELETE | `/profile/me` | S/T | Xóa tài khoản: ẩn danh thông tin cá nhân, giữ giao dịch; 400 nếu vi phạm BR-19 | FR-PROF-06 |
+| GET | `/legal/terms` · `/legal/privacy` · `/legal/account-deletion` | Công khai | Trang pháp lý HTML (`server/routes/legal.py`, cần điền thông tin đơn vị vận hành) | FR-AUTH-08, FR-PROF-06 |
 | POST | `/profile/me/payout-bank-account/verify` | T | Xác minh tài khoản nhận tiền với payOS | FR-PROF-03 |
 | GET | `/profile/{user_id}` | U | Hồ sơ công khai. Gia sư: `total_students` = số học viên khác nhau đã đăng ký thành công, `total_sessions` = số lớp đã hoàn thành có học viên | FR-PROF-05 |
 | GET | `/profile/featured-teachers` | U | Giảng viên nổi bật | FR-DISC-02 |
@@ -41,7 +43,9 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 | POST / DELETE | `/classes/{class_id}/waitlist` | S | Bật/tắt Báo tôi khi có chỗ. POST chỉ cho lớp `scheduled`, chưa bắt đầu, đã đủ, học viên chưa đăng ký; trả `{class_id, in_waitlist, waitlist_count}` | FR-BOOK-07 |
 | GET | `/classes/by-code/{class_code}` | U | Tra lớp theo mã | FR-DISC-03 |
 | GET | `/classes/{class_id}` | T | Chi tiết lớp của gia sư; `enrolled_students` chỉ gồm booking `confirmed`/`completed` (khớp `current_participants`) | FR-DISC-04 |
-| GET | `/classes/{class_id}/my-booking-status` | S | Trạng thái đăng ký của tôi | FR-BOOK-04 |
+| GET | `/classes/{class_id}/my-booking-status` | S | Trạng thái đăng ký của tôi, kèm `can_self_cancel`, `self_cancel_deadline` (giờ học − 12h), `self_cancel_unavailable_reason` | FR-BOOK-04 |
+| GET | `/classes/{class_id}/view` | U | Một lớp theo id kèm cờ của người xem (`is_registered`, `in_waitlist`); màn Chi tiết lớp dùng để tải lại | FR-DISC-04 |
+| POST | `/payments/bookings/{booking_id}/cancel` | S | Học viên tự hủy, hoàn 100% (BR-18); trả trạng thái đăng ký mới | FR-BOOK-09 |
 | GET | `/classes/registered` | S | Lớp tôi đã đăng ký (lịch học). Sắp học = `end_time > now` (gồm lớp đang diễn ra), `past=true` = đã kết thúc | FR-BOOK-05 |
 | GET | `/classes/my` | T | Lớp tôi dạy. Sắp dạy = `scheduled` và `end_time > now` (gồm lớp đang diễn ra) | FR-CLS-06 |
 | GET | `/classes/income` | T | Thống kê thu nhập | FR-CLS-06 |
@@ -65,6 +69,7 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 | POST | `/payments/bookings/{booking_id}/complaints` | S | Gửi khiếu nại `{reason}`; trả trạng thái như trên. 400 ngoài khung giờ/đã chi trả, 409 đã khiếu nại | FR-LIFE-04, BR-17 |
 | POST | `/payments/admin/bookings/{booking_id}/complaints` | A | Ghi nhận khiếu nại thay học viên (không áp hạn 2 giờ) | FR-LIFE-10 |
 | GET | `/payments/admin/complaints?status=open\|resolved_valid\|resolved_rejected\|all` | A | Danh sách khiếu nại | FR-LIFE-05 |
+| GET | `/payments/admin/payment-issues` | A | Lệnh chi trả gia sư / hoàn tiền học viên / hoàn phí tạo lớp thất bại chưa có lần thử lại thành công (`kind`, lớp, người nhận, số tiền, lý do) | FR-ADM-05 |
 | POST | `/payments/complaints/resolve` | A | Xử lý khiếu nại | FR-LIFE-05 |
 | POST | `/payments/classes/{class_id}/retry-payout` | A | Retry chi trả gia sư | FR-LIFE-08 |
 | POST | `/payments/classes/{class_id}/retry-creation-fee-refund` | A | Retry hoàn phí tạo lớp | FR-LIFE-08 |

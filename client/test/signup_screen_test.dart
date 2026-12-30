@@ -37,6 +37,9 @@ void main() {
 
     await tester.ensureVisible(find.text('Sign Up'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(signupTermsCheckboxKey));
+    await tester.tap(find.byKey(signupTermsCheckboxKey));
+    await tester.pump();
     await tester.tap(find.text('Sign Up'));
     await tester.pumpAndSettle();
 

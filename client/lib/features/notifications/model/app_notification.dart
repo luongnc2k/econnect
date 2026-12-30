@@ -54,6 +54,8 @@ class AppNotification {
       case 'dispute_opened':
       case 'dispute_resolved':
         return 'Khiếu nại';
+      case 'booking_cancelled':
+        return 'Hủy đăng ký';
       default:
         return type;
     }

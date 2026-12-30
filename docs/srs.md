@@ -75,7 +75,8 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-AUTH-04 | App khôi phục phiên khi mở lại nếu token còn hiệu lực; token hết hạn thì về màn đăng nhập. | P1 |
 | FR-AUTH-05 | Người dùng đăng xuất; app xóa token và dữ liệu hồ sơ đã nạp. | P1 |
 | FR-AUTH-06 | Admin chỉ được tạo qua API riêng có khóa bí mật `x-admin-secret`, không qua màn đăng ký. | P1 |
-| FR-AUTH-07 | Sau đăng nhập, người dùng vào trang chủ theo vai trò. Thiếu tài khoản ngân hàng **không** chặn vào app. | P1 |
+| FR-AUTH-07 | Sau đăng nhập, người dùng vào trang chủ theo vai trò (admin vào khu vực `/admin`). Thiếu tài khoản ngân hàng **không** chặn vào app. | P1 |
+| FR-AUTH-08 | Khi đăng ký (cả bằng Google), người dùng phải tick đồng ý Điều khoản sử dụng và Chính sách bảo mật; hai trang này phục vụ công khai tại `/legal/terms`, `/legal/privacy`. | P1 |
 
 ### 3.2 Hồ sơ và tài khoản ngân hàng (PROF)
 
@@ -86,6 +87,7 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-PROF-03 | Người dùng cập nhật tài khoản ngân hàng (ngân hàng, BIN, số tài khoản, chủ tài khoản viết HOA không dấu). Gia sư phải qua bước xác minh tài khoản với payOS trước khi lưu. | P1 |
 | FR-PROF-04 | Màn thiết lập ngân hàng luôn thoát được (quay lại, hoặc đóng về trang chủ). | P1 |
 | FR-PROF-05 | Người dùng xem hồ sơ công khai của người khác (gia sư: chuyên môn, đánh giá, số buổi đã dạy). | P1 |
+| FR-PROF-06 | Người dùng tự xóa tài khoản trong mục Hồ sơ (gõ XOA để xác nhận). Hệ thống ẩn danh họ tên, email, số điện thoại, ảnh, ngân hàng, hồ sơ, tài liệu và xóa push token; giữ lịch sử giao dịch ẩn danh. Từ chối khi còn lớp/học phí/khiếu nại đang xử lý (BR-19). Hướng dẫn công khai tại `/legal/account-deletion`. | P1 |
 
 ### 3.3 Khám phá và tìm kiếm (DISC)
 
@@ -164,8 +166,9 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-ADM-02 | Admin xác nhận webhook payOS và xem số dư tài khoản chi hộ. | P1 |
 | FR-ADM-03 | Job định kỳ chỉ chạy được với `x-job-secret` hoặc token admin. | P1 |
 | FR-ADM-04 | Kiểm tra sức khỏe: `/health/live`, `/health/ready` (gồm kết nối database). | P1 |
-| FR-ADM-05 | Giao diện quản trị web cho admin. | P3 · Kế hoạch |
-| FR-BOOK-09 | Học viên tự hủy đăng ký trước hạn và được hoàn tiền theo chính sách. | P2 · Kế hoạch |
+| FR-ADM-05 | Khu vực admin trong app: danh sách khiếu nại (chấp nhận/từ chối kèm ghi chú, từ chối bắt buộc có lý do) và danh sách chi trả/hoàn tiền thất bại (`GET /payments/admin/payment-issues`) để thử lại. | P1 |
+| FR-ADM-06 | Production không mở Swagger/OpenAPI (`/docs`, `/redoc`, `/openapi.json`). | P1 |
+| FR-BOOK-09 | Học viên tự hủy đăng ký trong màn Chi tiết lớp, trước giờ học ít nhất 12 giờ, được hoàn 100% học phí (BR-18). Gia sư nhận thông báo `booking_cancelled`. | P1 |
 
 ## 4. Quy tắc nghiệp vụ
 
@@ -187,7 +190,9 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | BR-14 | Một giao dịch chỉ được ghi nhận một lần dù payOS gửi webhook lặp hoặc app tra cứu cùng lúc; giao dịch đã thất bại không chuyển thành thành công. |
 | BR-16 | Khiếu nại hợp lệ chỉ hoàn tiền cho booking bị khiếu nại; học phí đang giữ của các học viên khác vẫn được chi cho gia sư khi hết khiếu nại mở. Khiếu nại bị từ chối: booking trở lại `held`, chi trả bình thường. Lớp chỉ bị `withheld` khi không còn khoản nào để chi. |
 | BR-17 | Mỗi booking chỉ được khiếu nại một lần: khiếu nại đang mở hoặc đã xử lý (kể cả bị từ chối) thì không mở lại được (409). Lý do ban đầu của học viên được giữ nguyên; ghi chú của admin lưu riêng. |
-| BR-15 | Chỗ trống được giải phóng khi một booking đã thanh toán được hoàn tiền trước giờ học mà lớp vẫn `scheduled`; khi đó hệ thống báo danh sách chờ theo thứ tự đăng ký chờ. Học viên hiện chưa tự hủy đăng ký được (FR-BOOK-09 Kế hoạch). |
+| BR-18 | Học viên tự hủy được khi booking `confirmed`, đã thanh toán, học phí đang giữ, không có khiếu nại, lớp `scheduled` và còn ít nhất 12 giờ trước giờ học. Hoàn 100% học phí qua payOS; sau mốc 12 giờ chỉ hỗ trợ qua hotline. |
+| BR-19 | Không xóa được tài khoản khi: học viên còn booking chờ thanh toán, học phí đang giữ/tranh chấp hoặc khiếu nại mở; gia sư còn lớp `scheduled` hoặc lớp đã hoàn thành có học viên đang chờ chi trả (pending/processing/on_hold/failed). Admin không tự xóa trong app. |
+| BR-15 | Chỗ trống được giải phóng khi một booking đã thanh toán được hoàn tiền trước giờ học mà lớp vẫn `scheduled`; khi đó hệ thống báo danh sách chờ theo thứ tự đăng ký chờ. Học viên tự hủy (BR-18) cũng giải phóng chỗ theo quy tắc này. |
 
 ## 5. Yêu cầu phi chức năng
 

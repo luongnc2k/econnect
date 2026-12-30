@@ -35,6 +35,7 @@ from pydantic_schemas.notification import (
     PushTokenUnregisterRequest,
     NotificationUnreadCountResponse,
 )
+from class_code import build_class_code
 
 router = APIRouter()
 _NOTIFICATION_WS_POLL_SECONDS = max(
@@ -62,11 +63,8 @@ def _get_user_or_404(db: Session, user_id: str) -> User:
     return user
 
 
-def _build_class_code(cls: Class) -> str:
-    date_part = cls.start_time.strftime("%y%m%d")
-    raw_id = "".join(char for char in str(cls.id).upper() if char.isalnum())
-    suffix = raw_id[:4].ljust(4, "0")
-    return f"CLS-{date_part}-{suffix}"
+def _build_class_code(cls) -> str:
+    return build_class_code(cls)
 
 
 def _format_vnd_amount(amount: Any) -> str:

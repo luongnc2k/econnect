@@ -95,3 +95,6 @@ class StudentClassBookingStatusResponse(BaseModel):
     payment_reference: Optional[str] = None
     tuition_amount: Optional[Decimal] = None
     booked_at: Optional[datetime] = None
+    can_self_cancel: bool = False
+    self_cancel_deadline: Optional[datetime] = None
+    self_cancel_unavailable_reason: Optional[str] = None

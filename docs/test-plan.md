@@ -88,5 +88,5 @@ Mức lỗi: **Nghiêm trọng** (mất tiền, mất dữ liệu, lộ dữ li�
 | NFR-SEC-02 | — | `test_runtime_checks.py` | — |
 
 ## 6. Hiện trạng tự động hóa (30/12/2026)
-- Server: 81 test tích hợp trong 18 file (cập nhật 30/12/2026, gồm các test về tranh chấp chỗ cuối, xác nhận thanh toán trùng, khiếu nại, chi trả và đồng bộ thông tin lớp giữa các màn). App: 91 test widget/unit trong 29 file.
+- Server: 89 test tích hợp trong 19 file (cập nhật 30/12/2026, gồm các test về tranh chấp chỗ cuối, xác nhận thanh toán trùng, khiếu nại, chi trả, đồng bộ thông tin lớp, tự hủy, xóa tài khoản, trang pháp lý và khu vực admin). App: 95 test widget/unit trong 30 file.
 - Chưa có: kiểm thử đầu-cuối tự động trên thiết bị (đề xuất `integration_test` + Firebase Test Lab), kiểm thử tải (k6/Locust, xem `scaling-roadmap.md`), kiểm thử với payOS sandbox trong CI.

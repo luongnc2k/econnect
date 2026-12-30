@@ -6,6 +6,7 @@ import 'package:client/core/router/app_router.dart';
 import 'package:client/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:client/features/profile/model/student_my_profile_model.dart';
 import 'package:client/features/profile/model/teacher_my_profile_model.dart';
+import 'package:client/features/profile/view/widgets/account_settings_section.dart';
 import 'package:client/features/profile/view/widgets/my_profile_header.dart';
 import 'package:client/features/profile/view/widgets/profile_info_card.dart';
 import 'package:client/features/profile/viewmodel/my_profile_viewmodel.dart';
@@ -360,6 +361,8 @@ class _MyProfileViewState extends ConsumerState<MyProfileView> {
             ),
           ],
           const SizedBox(height: 24),
+          const AccountSettingsSection(),
+          const SizedBox(height: 12),
           FilledButton.tonal(
             onPressed: () => ref.read(authViewModelProvider.notifier).logout(),
             style: FilledButton.styleFrom(

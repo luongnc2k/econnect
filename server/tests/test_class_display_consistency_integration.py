@@ -93,3 +93,16 @@ def test_teacher_profile_counts_real_students_and_completed_sessions(client, db_
     body = response.json()
     assert body["total_students"] == 2
     assert body["total_sessions"] == 1
+
+
+def test_class_code_uses_vietnam_date():
+    from types import SimpleNamespace
+
+    from class_code import build_class_code
+
+    # 06:30 sang 03/01 gio Viet Nam = 23:30 ngay 02/01 UTC
+    cls = SimpleNamespace(
+        id="abcd1234-0000",
+        start_time=datetime(2027, 1, 2, 23, 30, tzinfo=timezone.utc),
+    )
+    assert build_class_code(cls) == "CLS-270103-ABCD"

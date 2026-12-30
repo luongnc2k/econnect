@@ -23,7 +23,7 @@ Release builds come from `.github/workflows/build-app.yml` (Run workflow on GitH
 
 Feature-first under `lib/`:
 - `core/`: theme, router (`router/app_router.dart`), network (`network/dio_provider.dart`), providers (`current_user_notifier.dart`), localization, shared widgets, constants.
-- `features/<feature>/{model,repositories,viewmodel,view}` for `auth`, `home`, `notifications`, `payments`, `profile`, `schedule`, `search`, `student`, `tutor`. Most have a `README.md` describing the flow; read it first.
+- `features/<feature>/{model,repositories,viewmodel,view}` for `admin` (khiếu nại, chi trả lỗi), `auth`, `home`, `notifications`, `payments`, `profile`, `schedule`, `search`, `student`, `tutor`. Most have a `README.md` describing the flow; read it first.
 - Tests are flat in `test/` and named after the screen or unit (`<thing>_test.dart`). Widget tests wrap in helpers from `test/localized_test_utils.dart`.
 
 Large screens (grep before reading): `profile/view/screens/edit_my_profile_screen.dart`, `tutor/view/screens/create_class_screen.dart`, `student/view/screens/class_detail_screen.dart`, `notifications/view/screens/notifications_screen.dart`.

@@ -10,6 +10,11 @@ class StudentClassBookingStatus {
   final int? tuitionAmount;
   final DateTime? bookedAt;
 
+  /// Hoc vien tu huy duoc (truoc gio hoc it nhat 12 gio, hoan 100%).
+  final bool canSelfCancel;
+  final DateTime? selfCancelDeadline;
+  final String? selfCancelUnavailableReason;
+
   const StudentClassBookingStatus({
     required this.classId,
     required this.hasBooking,
@@ -21,6 +26,9 @@ class StudentClassBookingStatus {
     this.paymentReference,
     this.tuitionAmount,
     this.bookedAt,
+    this.canSelfCancel = false,
+    this.selfCancelDeadline,
+    this.selfCancelUnavailableReason,
   });
 
   bool get hasPendingRegistration =>
@@ -42,6 +50,12 @@ class StudentClassBookingStatus {
       bookedAt: map['booked_at'] != null
           ? DateTime.tryParse(map['booked_at'].toString())
           : null,
+      canSelfCancel: map['can_self_cancel'] == true,
+      selfCancelDeadline: map['self_cancel_deadline'] != null
+          ? DateTime.tryParse(map['self_cancel_deadline'].toString())
+          : null,
+      selfCancelUnavailableReason:
+          map['self_cancel_unavailable_reason'] as String?,
     );
   }
 }

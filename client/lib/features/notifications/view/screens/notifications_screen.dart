@@ -283,6 +283,8 @@ class NotificationsScreen extends ConsumerWidget {
       case NotificationFilterKeys.disputeOpened:
       case NotificationFilterKeys.disputeResolved:
         return strings.text(en: 'Dispute', vi: 'Khiếu nại');
+      case NotificationFilterKeys.bookingCancelled:
+        return strings.text(en: 'Cancellation', vi: 'Hủy đăng ký');
       default:
         return notification.type;
     }
@@ -1126,21 +1128,20 @@ class _NotificationCard extends StatelessWidget {
           Pallete.success,
         );
       case NotificationFilterKeys.classStartingSoon:
-        return _NotificationVisualStyle(
-          Icons.schedule_rounded,
-          cs.primary,
-        );
+        return _NotificationVisualStyle(Icons.schedule_rounded, cs.primary);
       case NotificationFilterKeys.classCancelled:
         return _NotificationVisualStyle(Icons.event_busy_rounded, cs.error);
       case NotificationFilterKeys.refundIssued:
-        return _NotificationVisualStyle(
-          Icons.replay_rounded,
-          Pallete.warning,
-        );
+        return _NotificationVisualStyle(Icons.replay_rounded, Pallete.warning);
       case NotificationFilterKeys.payoutUpdated:
         return _NotificationVisualStyle(
           Icons.payments_rounded,
           Pallete.success,
+        );
+      case NotificationFilterKeys.bookingCancelled:
+        return _NotificationVisualStyle(
+          Icons.event_busy_rounded,
+          Pallete.warning,
         );
       case NotificationFilterKeys.disputeOpened:
         return _NotificationVisualStyle(

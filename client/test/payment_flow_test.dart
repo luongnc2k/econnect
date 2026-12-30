@@ -128,7 +128,7 @@ void main() {
     expect(find.textContaining('TUI-123'), findsWidgets);
     expect(find.byType(FilledButton), findsNothing);
     // Dang ky xong: tai lai si so lop va bao cac danh sach lop tai lai
-    expect(fakeStudentRepo.getClassByCodeCalls, 2);
+    expect(fakeStudentRepo.classRefreshCalls, 2);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ClassDetailScreen)),
     );
@@ -388,7 +388,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(fakeStudentRepo.getClassByCodeCalls, 1);
+    expect(fakeStudentRepo.classRefreshCalls, 1);
     expect(find.text('Tài liệu buổi học'), findsOneWidget);
     expect(find.text('lesson.pdf'), findsOneWidget);
   });
@@ -458,6 +458,62 @@ void main() {
       expect(find.text('5/5 sao'), findsOneWidget);
     },
   );
+
+  testWidgets('student cancels a registration before the deadline', (
+    tester,
+  ) async {
+    fakeStudentRepo.bookingStatusResult = StudentClassBookingStatus(
+      classId: 'class-1',
+      hasBooking: true,
+      isRegistered: true,
+      bookingId: 'booking-1',
+      bookingStatus: 'confirmed',
+      paymentStatus: 'paid',
+      escrowStatus: 'held',
+      tuitionAmount: 50000,
+      canSelfCancel: true,
+      selfCancelDeadline: DateTime.utc(2027, 1, 3, 1),
+    );
+    fakeStudentRepo.cancelBookingResult = const StudentClassBookingStatus(
+      classId: 'class-1',
+      hasBooking: true,
+      isRegistered: false,
+      bookingId: 'booking-1',
+      bookingStatus: 'refunded',
+      paymentStatus: 'refunded',
+      escrowStatus: 'refunded',
+      tuitionAmount: 50000,
+    );
+
+    await tester.pumpWidget(
+      _buildApp(
+        child: ClassDetailScreen(session: _sampleClassSession()),
+        fakeRepo: fakeRepo,
+        fakeStudentRepo: fakeStudentRepo,
+        fakeProfileRepo: _FakeMyProfileRepository(
+          profile: _sampleStudentProfile(),
+        ),
+        user: _sampleUser(role: 'student'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('08:00'), findsWidgets);
+    await tester.ensureVisible(find.byKey(selfCancelButtonKey));
+    await tester.tap(find.byKey(selfCancelButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('50.000đ'), findsOneWidget);
+    await tester.tap(find.byKey(selfCancelConfirmKey));
+    await tester.pumpAndSettle();
+
+    expect(fakeStudentRepo.cancelBookingCalls, 1);
+    expect(find.byKey(selfCancelButtonKey), findsNothing);
+    expect(find.textContaining('Đăng ký này đã hủy'), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ClassDetailScreen)),
+    );
+    expect(container.read(classDataVersionProvider), 1);
+  });
 
   testWidgets('student submits a complaint from class detail', (tester) async {
     fakeStudentRepo.complaintStatusResult = StudentComplaintStatus(
@@ -736,7 +792,7 @@ class _FakeStudentRemoteRepository extends StudentRemoteRepository {
   int getMyBookingStatusCalls = 0;
   int getMyTutorReviewCalls = 0;
   int submitTutorReviewCalls = 0;
-  int getClassByCodeCalls = 0;
+  int classRefreshCalls = 0;
   int? lastSubmittedRating;
   String? lastSubmittedComment;
 
@@ -746,8 +802,29 @@ class _FakeStudentRemoteRepository extends StudentRemoteRepository {
     String classCode, {
     bool includePast = false,
   }) async {
-    getClassByCodeCalls += 1;
+    classRefreshCalls += 1;
     return Right(classByCodeResult ?? _sampleClassSession());
+  }
+
+  @override
+  Future<Either<AppFailure, ClassSession>> getClassById(
+    String token,
+    String classId,
+  ) async {
+    classRefreshCalls += 1;
+    return Right(classByCodeResult ?? _sampleClassSession());
+  }
+
+  StudentClassBookingStatus? cancelBookingResult;
+  int cancelBookingCalls = 0;
+
+  @override
+  Future<Either<AppFailure, StudentClassBookingStatus>> cancelBooking({
+    required String token,
+    required String bookingId,
+  }) async {
+    cancelBookingCalls += 1;
+    return Right(cancelBookingResult!);
   }
 
   @override

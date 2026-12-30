@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 
+import 'package:client/core/constants/legal_links.dart';
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/localization/language_controls.dart';
 import 'package:client/core/router/app_router.dart';
@@ -28,6 +29,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final passwordController = TextEditingController();
   final formKey = GlobalKey<FormState>();
   String selectedRole = 'student';
+  bool acceptedTerms = false;
 
   @override
   void dispose() {
@@ -75,7 +77,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 child: LanguageSelector(),
               ),
               const SizedBox(height: 12),
-              const AuthLogo(heightFraction: 0.09, minHeight: 64, maxHeight: 80),
+              const AuthLogo(
+                heightFraction: 0.09,
+                minHeight: 64,
+                maxHeight: 80,
+              ),
 
               const SizedBox(height: 20),
 
@@ -156,10 +162,19 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 isObscureText: true,
                 requiredMessage: strings.requiredField(strings.password),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              _TermsConsent(
+                accepted: acceptedTerms,
+                onChanged: (value) => setState(() => acceptedTerms = value),
+              ),
+              const SizedBox(height: 16),
               AuthGradientButton(
                 buttonText: strings.signUp,
                 onTap: () async {
+                  if (!acceptedTerms) {
+                    showSnackBar(context, _termsRequiredMessage(strings));
+                    return;
+                  }
                   if (formKey.currentState!.validate()) {
                     await ref
                         .read(authViewModelProvider.notifier)
@@ -176,11 +191,17 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               ),
               if (GoogleSignInButton.isSupported) ...[
                 const SizedBox(height: 14),
-                AuthOrDivider(label: strings.text(en: 'or', vi: 'hoặc')),
+                AuthOrDivider(
+                  label: strings.text(en: 'or', vi: 'hoặc'),
+                ),
                 const SizedBox(height: 14),
                 GoogleSignInButton(
                   label: strings.googleSignUp,
                   onTap: () async {
+                    if (!acceptedTerms) {
+                      showSnackBar(context, _termsRequiredMessage(strings));
+                      return;
+                    }
                     await ref
                         .read(authViewModelProvider.notifier)
                         .loginWithGoogle(role: selectedRole, allowSignup: true);
@@ -196,7 +217,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   text: TextSpan(
                     text: strings.alreadyHaveAccount,
                     style: TextStyle(
-                      fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                      fontFamily: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.fontFamily,
                       fontSize: 15,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -294,6 +317,73 @@ class _RoleCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+String _termsRequiredMessage(AppStrings strings) => strings.text(
+  en: 'Please agree to the Terms of use and Privacy policy.',
+  vi: 'Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật.',
+);
+
+const signupTermsCheckboxKey = Key('signup-terms-checkbox');
+
+/// Dong y Dieu khoan su dung va Chinh sach bao mat truoc khi tao tai khoan.
+class _TermsConsent extends StatelessWidget {
+  final bool accepted;
+  final ValueChanged<bool> onChanged;
+
+  const _TermsConsent({required this.accepted, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings(Localizations.localeOf(context).languageCode);
+    final cs = Theme.of(context).colorScheme;
+    final linkStyle = TextStyle(
+      color: cs.primary,
+      fontWeight: FontWeight.w600,
+      decoration: TextDecoration.underline,
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Checkbox(
+          key: signupTermsCheckboxKey,
+          value: accepted,
+          onChanged: (value) => onChanged(value ?? false),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Wrap(
+              children: [
+                Text(
+                  strings.text(en: 'I agree to the ', vi: 'Tôi đồng ý với '),
+                ),
+                InkWell(
+                  onTap: () => LegalLinks.open(LegalLinks.terms),
+                  child: Text(
+                    strings.text(en: 'Terms of use', vi: 'Điều khoản sử dụng'),
+                    style: linkStyle,
+                  ),
+                ),
+                Text(strings.text(en: ' and ', vi: ' và ')),
+                InkWell(
+                  onTap: () => LegalLinks.open(LegalLinks.privacy),
+                  child: Text(
+                    strings.text(
+                      en: 'Privacy policy',
+                      vi: 'Chính sách bảo mật',
+                    ),
+                    style: linkStyle,
+                  ),
+                ),
+                const Text('.'),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

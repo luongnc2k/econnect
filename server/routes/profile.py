@@ -1,11 +1,16 @@
+from typing import Callable
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from database import get_db
 from middleware.auth_middleware import auth_middleware
+from gcs_client import delete_avatar, delete_teacher_document
 from models.booking import Booking
 from models.class_ import Class
+from models.class_waitlist import ClassWaitlist
+from models.push_device_token import PushDeviceToken
 from models.student_profile import StudentProfile
 from models.teacher_profile import TeacherProfile
 from models.user import User
@@ -207,6 +212,112 @@ def get_featured_teachers(
         )
         for user, teacher_profile in rows
     ]
+
+
+DELETED_USER_NAME = "Tài khoản đã xóa"
+TEACHER_PAYOUT_OPEN_STATUSES = {"pending", "processing", "on_hold", "failed"}
+
+
+def _account_deletion_block_reason(db: Session, user: User) -> str | None:
+    """Chi xoa khi khong con tien dang giu/lop dang mo, de khong mat dau vet hoan tien/chi tra."""
+    if user.role == "admin":
+        return "Tài khoản admin không xóa được trong ứng dụng."
+    if user.role == "student":
+        active = (
+            db.query(Booking.id)
+            .filter(
+                Booking.student_id == user.id,
+                or_(
+                    Booking.status == "payment_pending",
+                    Booking.escrow_status.in_(["held", "disputed"]),
+                    Booking.complaint_status == "open",
+                ),
+            )
+            .first()
+        )
+        if active:
+            return (
+                "Bạn còn lớp đã đăng ký chưa hoàn tất, học phí đang giữ hoặc khiếu nại đang mở. "
+                "Hãy hủy đăng ký hoặc chờ lớp hoàn tất rồi thử lại."
+            )
+    if user.role == "teacher":
+        active = (
+            db.query(Class.id)
+            .filter(
+                Class.teacher_id == user.id,
+                or_(
+                    Class.status == "scheduled",
+                    (Class.status == "completed")
+                    & Class.tutor_payout_status.in_(TEACHER_PAYOUT_OPEN_STATUSES)
+                    & (Class.current_participants > 0),
+                ),
+            )
+            .first()
+        )
+        if active:
+            return (
+                "Bạn còn lớp sắp dạy hoặc lớp đang chờ chi trả. "
+                "Hãy hủy lớp hoặc chờ chi trả hoàn tất rồi thử lại."
+            )
+    return None
+
+
+@router.delete("/me")
+def delete_my_account(
+    user_dict: dict = Depends(auth_middleware),
+    db: Session = Depends(get_db),
+):
+    """Xoa tai khoan: an danh thong tin ca nhan, giu lich su giao dich cho ke toan."""
+    user = db.query(User).filter(User.id == user_dict["uid"]).with_for_update().first()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=404, detail="User not found")
+    block = _account_deletion_block_reason(db, user)
+    if block:
+        raise HTTPException(status_code=400, detail=block)
+
+    files_to_delete: list[tuple[Callable[[str], None], str]] = []
+    if user.avatar_url:
+        files_to_delete.append((delete_avatar, user.avatar_url))
+
+    user.email = f"deleted-{user.id}@deleted.econnect.invalid"
+    user.full_name = DELETED_USER_NAME
+    user.phone = None
+    user.avatar_url = None
+    user.password_hash = None
+    user.google_sub = None
+    user.is_active = False
+
+    student_profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()
+    if student_profile:
+        student_profile.bio = None
+        student_profile.learning_goals = None
+        student_profile.english_level = None
+        student_profile.bank_name = None
+        student_profile.bank_bin = None
+        student_profile.bank_account_number = None
+        student_profile.bank_account_holder = None
+
+    teacher_profile = db.query(TeacherProfile).filter(TeacherProfile.user_id == user.id).first()
+    if teacher_profile:
+        for url in teacher_profile.verification_docs or []:
+            files_to_delete.append((delete_teacher_document, url))
+        teacher_profile.bio = None
+        teacher_profile.nationality = None
+        teacher_profile.native_language = None
+        teacher_profile.certifications = []
+        teacher_profile.verification_docs = []
+        teacher_profile.bank_name = None
+        teacher_profile.bank_bin = None
+        teacher_profile.bank_account_number = None
+        teacher_profile.bank_account_holder = None
+
+    db.query(PushDeviceToken).filter(PushDeviceToken.user_id == user.id).delete(synchronize_session=False)
+    db.query(ClassWaitlist).filter(ClassWaitlist.student_id == user.id).delete(synchronize_session=False)
+    db.commit()
+
+    for delete_file, url in files_to_delete:
+        delete_file(url)
+    return {"deleted": True}
 
 
 @router.get("/me")

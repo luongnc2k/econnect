@@ -67,7 +67,37 @@ Checklist này dùng để chốt release cho cả backend, mobile app, và lu�
 - [ ] Có dashboard hoặc query để theo dõi creation fee, tuition, escrow, payout
 - [ ] Có runbook cho lỗi webhook, payout fail, và DB outage
 
-## 7. Go/No-Go
+## 7. Trước khi mở cho người dùng thật (cập nhật 30/12/2026)
+
+Đã làm trong code:
+- [x] Xóa dữ liệu demo trên production (giữ lại 1 lớp demo có thanh toán thật của học viên "Lương", lớp "Small talk nơi công sở" 01/01/2027; xử lý sau khi lớp qua)
+- [x] Production tắt `/docs`, `/redoc`, `/openapi.json`
+- [x] Trang `/legal/terms`, `/legal/privacy`, `/legal/account-deletion`; app bắt buộc tick đồng ý khi đăng ký
+- [x] Xóa tài khoản trong app (`DELETE /profile/me`), đáp ứng yêu cầu của Google Play
+- [x] Học viên tự hủy trước 12 giờ, hoàn 100%
+- [x] Khu vực Admin trong app: khiếu nại, chi trả/hoàn tiền lỗi
+
+Người vận hành cần làm:
+- [ ] Điền `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL`, `EFFECTIVE_DATE` trong `server/routes/legal.py`, đọc lại nội dung pháp lý (nên có người hiểu luật xem qua)
+- [ ] Bật sao lưu tự động Cloud SQL (`econnect-db` đang `backupConfiguration.enabled: false`) và chống xóa instance; thử khôi phục một lần
+- [ ] Thử tiền thật với lớp nhỏ (xem 7.1)
+- [ ] Google Play Console: URL chính sách bảo mật = `<SERVER_URL>/legal/privacy`, URL xóa tài khoản = `<SERVER_URL>/legal/account-deletion`, khai báo Data safety (tên, email, SĐT, tài khoản ngân hàng, lịch sử giao dịch; mã hóa khi truyền; người dùng yêu cầu xóa được)
+- [ ] Tạo tài khoản admin vận hành (`POST /auth/create-admin`) và đăng nhập app để thấy khu vực Admin
+
+### 7.1 Thử tiền thật (payOS live)
+
+Dùng 1 tài khoản gia sư và 2 tài khoản học viên thật, lớp giá nhỏ (ví dụ 20.000đ, sĩ số tối đa 2 → 10.000đ/học viên).
+
+1. Gia sư tạo lớp, trả phí tạo lớp 2.000đ → lớp hiện ở tab Buổi học.
+2. Học viên A và B đăng ký, thanh toán 10.000đ mỗi người → sĩ số 2/2, cả hai thấy "Đã đăng ký".
+3. Học viên B bấm "Hủy đăng ký" (trước giờ học ≥ 12h) → B nhận lại 10.000đ vào tài khoản ngân hàng, sĩ số 1/2, gia sư nhận thông báo.
+4. Để lớp diễn ra; học viên A gửi khiếu nại trong giờ học → admin vào khu vực Admin, **Từ chối** kèm lý do.
+5. Sau giờ kết thúc + 2h, job chi trả chạy → gia sư nhận 10.000đ.
+6. Nếu bước 3 hoặc 5 lỗi: mục "Chi trả lỗi" trong khu vực Admin phải hiện lệnh, sửa nguyên nhân rồi bấm "Thử lại".
+
+Đối chiếu số tiền trên my.payos.vn với bảng `payments` sau mỗi bước.
+
+## 8. Go/No-Go
 
 - [ ] Có người chịu trách nhiệm rollout
 - [ ] Có cửa sổ rollback và rollback plan

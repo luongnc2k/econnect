@@ -24,6 +24,7 @@ from models.teacher_profile import TeacherProfile
 from models.user import User
 from notification_service import (
     dispatch_due_class_starting_soon_notifications,
+    notify_booking_cancelled_by_student,
     notify_class_cancelled,
     notify_dispute_opened,
     notify_dispute_resolved,
@@ -52,6 +53,7 @@ from payment_gateways import (
 from pydantic_schemas.notification import TutorTeachingConfirmationResponse
 from pydantic_schemas.payment import (
     AdminComplaintItem,
+    AdminPaymentIssueItem,
     CancelClassRequest,
     ComplaintRequest,
     ConfirmPayOSWebhookRequest,
@@ -70,6 +72,13 @@ from pydantic_schemas.payment import (
 )
 from runtime_checks import cancel_underfilled_classes_hours
 from topic_service import ensure_topic_record
+from booking_policy import (
+    SELF_CANCEL_REASON,
+    build_student_booking_status,
+    self_cancel_block_reason,
+)
+from class_code import build_class_code
+from pydantic_schemas.class_response import StudentClassBookingStatusResponse
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -88,11 +97,8 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _build_class_code(cls: Class) -> str:
-    date_part = cls.start_time.strftime("%y%m%d")
-    raw_id = "".join(char for char in str(cls.id).upper() if char.isalnum())
-    suffix = raw_id[:4].ljust(4, "0")
-    return f"CLS-{date_part}-{suffix}"
+def _build_class_code(cls) -> str:
+    return build_class_code(cls)
 
 
 def _safe_class_code(cls: Optional[Class]) -> Optional[str]:
@@ -1960,6 +1966,45 @@ def _student_complaint_status(
     )
 
 
+@router.post("/bookings/{booking_id}/cancel", response_model=StudentClassBookingStatusResponse)
+def cancel_my_booking(
+    booking_id: str,
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    """Hoc vien tu huy dang ky truoc gio hoc it nhat 12 gio, hoan 100% hoc phi (BR-18)."""
+    student = _get_user_or_404(db, user_dict["uid"])
+    _require_role(student, {"student"})
+
+    # Thu tu khoa giong xac nhan thanh toan: payment -> class -> booking.
+    tuition_payment = (
+        db.query(Payment)
+        .filter(
+            Payment.booking_id == booking_id,
+            Payment.payment_type == "tuition",
+            Payment.status == "paid",
+        )
+        .with_for_update()
+        .populate_existing()
+        .first()
+    )
+    cls, booking = _lock_class_then_booking(db, booking_id)
+    if not booking or not cls or booking.student_id != student.id:
+        raise HTTPException(status_code=404, detail="Không tìm thấy đăng ký")
+
+    block = self_cancel_block_reason(cls, booking, _now())
+    if block:
+        raise HTTPException(status_code=400, detail=block)
+    if tuition_payment is None:
+        raise HTTPException(status_code=400, detail="Không tìm thấy giao dịch học phí để hoàn tiền")
+
+    _refund_booking(db, booking, tuition_payment, SELF_CANCEL_REASON, cls=cls)
+    db.flush()
+    notify_booking_cancelled_by_student(db, cls=cls, booking_id=booking.id)
+    db.commit()
+    return build_student_booking_status(db, cls=cls, student_id=student.id)
+
+
 @router.get("/classes/{class_id}/my-complaint", response_model=StudentComplaintStatusResponse)
 def get_my_complaint(
     class_id: str,
@@ -2062,6 +2107,94 @@ def list_complaints(
         )
         for booking, cls, student in rows
     ]
+
+
+_ISSUE_KIND_BY_PAYMENT_TYPE = {
+    "payout": "tutor_payout",
+    STUDENT_REFUND_PAYOUT_PAYMENT_TYPE: "student_refund",
+    CREATION_FEE_REFUND_PAYOUT_PAYMENT_TYPE: "creation_fee_refund",
+}
+
+
+@router.get("/admin/payment-issues", response_model=list[AdminPaymentIssueItem])
+def list_admin_payment_issues(
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    """Lenh chi tra gia su / hoan tien that bai ma chua co lan thu lai thanh cong."""
+    admin = _get_user_or_404(db, user_dict["uid"])
+    _require_role(admin, {"admin"})
+
+    failed = (
+        db.query(Payment)
+        .filter(
+            Payment.payment_type.in_(list(_ISSUE_KIND_BY_PAYMENT_TYPE)),
+            Payment.status == "failed",
+        )
+        .order_by(Payment.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    items: list[AdminPaymentIssueItem] = []
+    seen: set[tuple[str, str]] = set()
+    for payment in failed:
+        target = payment.booking_id or payment.class_id
+        key = (payment.payment_type, target)
+        if key in seen or not payment.class_id:
+            continue
+        seen.add(key)
+        newer = db.query(Payment.id).filter(
+            Payment.payment_type == payment.payment_type,
+            Payment.created_at > payment.created_at,
+            Payment.status != "failed",
+        )
+        newer = (
+            newer.filter(Payment.booking_id == payment.booking_id)
+            if payment.booking_id
+            else newer.filter(Payment.class_id == payment.class_id)
+        )
+        if newer.first():
+            continue
+        cls = db.get(Class, payment.class_id)
+        payee = db.get(User, payment.payee_user_id) if payment.payee_user_id else None
+        if cls is None:
+            continue
+        items.append(
+            AdminPaymentIssueItem(
+                kind=_ISSUE_KIND_BY_PAYMENT_TYPE[payment.payment_type],
+                class_id=cls.id,
+                class_code=_build_class_code(cls),
+                class_title=cls.title,
+                booking_id=payment.booking_id,
+                user_id=payment.payee_user_id or cls.teacher_id,
+                user_name=payee.full_name if payee else None,
+                amount=payment.amount,
+                reason=payment.failure_reason,
+                failed_at=payment.updated_at or payment.created_at,
+            )
+        )
+
+    # Chi tra loi truoc khi tao duoc lenh (vd. gia su thieu tai khoan ngan hang)
+    flagged = {item.class_id for item in items if item.kind == "tutor_payout"}
+    for cls in db.query(Class).filter(Class.tutor_payout_status == "failed").limit(limit).all():
+        if cls.id in flagged:
+            continue
+        teacher = db.get(User, cls.teacher_id)
+        items.append(
+            AdminPaymentIssueItem(
+                kind="tutor_payout",
+                class_id=cls.id,
+                class_code=_build_class_code(cls),
+                class_title=cls.title,
+                user_id=cls.teacher_id,
+                user_name=teacher.full_name if teacher else None,
+                amount=cls.tutor_payout_amount or Decimal("0"),
+                reason="Chưa tạo được lệnh chi trả",
+                failed_at=cls.updated_at,
+            )
+        )
+    return items
 
 
 @router.post("/complaints/resolve", response_model=PaymentSummaryResponse)

@@ -71,10 +71,9 @@ class StudentRemoteRepository {
         queryParameters['q'] = query.trim();
       }
 
-      final uri = Uri.parse('${ServerConstant.serverURL}/classes/upcoming')
-          .replace(
-            queryParameters: queryParameters,
-          );
+      final uri = Uri.parse(
+        '${ServerConstant.serverURL}/classes/upcoming',
+      ).replace(queryParameters: queryParameters);
 
       final response = await http.get(uri, headers: {'x-auth-token': token});
 
@@ -259,7 +258,9 @@ class StudentRemoteRepository {
     String token,
   ) async {
     try {
-      final uri = Uri.parse('${ServerConstant.serverURL}/classes/filter-options');
+      final uri = Uri.parse(
+        '${ServerConstant.serverURL}/classes/filter-options',
+      );
       final response = await http.get(uri, headers: {'x-auth-token': token});
       if (response.statusCode != 200) {
         final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -304,6 +305,60 @@ class StudentRemoteRepository {
         inWaitlist: body['in_waitlist'] == true,
         count: (body['waitlist_count'] as num?)?.toInt() ?? 0,
       ));
+    } catch (e) {
+      return Left(AppFailure(e.toString()));
+    }
+  }
+
+  /// Hoc vien tu huy dang ky (truoc gio hoc it nhat 12 gio), hoan 100% hoc phi.
+  Future<Either<AppFailure, StudentClassBookingStatus>> cancelBooking({
+    required String token,
+    required String bookingId,
+  }) async {
+    try {
+      final uri = Uri.parse(
+        '${ServerConstant.serverURL}/payments/bookings/$bookingId/cancel',
+      );
+      final response = await http.post(uri, headers: {'x-auth-token': token});
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (response.statusCode != 200) {
+        final detail = decoded is Map ? decoded['detail'] : null;
+        return Left(
+          AppFailure(
+            detail is String ? detail : 'Không hủy được đăng ký',
+            response.statusCode,
+          ),
+        );
+      }
+      return Right(
+        StudentClassBookingStatus.fromMap(decoded as Map<String, dynamic>),
+      );
+    } catch (e) {
+      return Left(AppFailure(e.toString()));
+    }
+  }
+
+  /// Thong tin moi nhat cua mot lop theo id (moi vai tro).
+  Future<Either<AppFailure, ClassSession>> getClassById(
+    String token,
+    String classId,
+  ) async {
+    try {
+      final uri = Uri.parse(
+        '${ServerConstant.serverURL}/classes/$classId/view',
+      );
+      final response = await http.get(uri, headers: {'x-auth-token': token});
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (response.statusCode != 200) {
+        final detail = decoded is Map ? decoded['detail'] : null;
+        return Left(
+          AppFailure(
+            detail is String ? detail : 'Không tìm thấy lớp học',
+            response.statusCode,
+          ),
+        );
+      }
+      return Right(ClassSessionMapper.fromMap(decoded as Map<String, dynamic>));
     } catch (e) {
       return Left(AppFailure(e.toString()));
     }

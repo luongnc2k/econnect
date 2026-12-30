@@ -11,6 +11,7 @@ abstract final class NotificationFilterKeys {
   static const payoutUpdated = 'payout_updated';
   static const disputeResolved = 'dispute_resolved';
   static const disputeOpened = 'dispute_opened';
+  static const bookingCancelled = 'booking_cancelled';
 }
 
 abstract final class NotificationGroupingModes {

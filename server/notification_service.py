@@ -12,6 +12,7 @@ from models.booking import Booking
 from models.class_ import Class
 from models.notification import Notification
 from push_notification_service import queue_push_notification
+from class_code import build_class_code
 
 NOTIFICATION_TYPE_MINIMUM_REACHED = "minimum_participants_reached"
 NOTIFICATION_TYPE_TUTOR_CONFIRMED = "tutor_confirmed_teaching"
@@ -22,17 +23,15 @@ NOTIFICATION_TYPE_PAYOUT_UPDATED = "payout_updated"
 NOTIFICATION_TYPE_DISPUTE_RESOLVED = "dispute_resolved"
 NOTIFICATION_TYPE_DISPUTE_OPENED = "dispute_opened"
 NOTIFICATION_TYPE_SEAT_AVAILABLE = "class_seat_available"
+NOTIFICATION_TYPE_BOOKING_CANCELLED = "booking_cancelled"
 
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _build_class_code(cls: Class) -> str:
-    date_part = cls.start_time.strftime("%y%m%d")
-    raw_id = "".join(char for char in str(cls.id).upper() if char.isalnum())
-    suffix = raw_id[:4].ljust(4, "0")
-    return f"CLS-{date_part}-{suffix}"
+def _build_class_code(cls) -> str:
+    return build_class_code(cls)
 
 
 def _format_vnd_amount(amount: Decimal | int | float | str) -> str:
@@ -474,6 +473,27 @@ def notify_dispute_opened(
         notification_type=NOTIFICATION_TYPE_DISPUTE_OPENED,
         title=title,
         body=body,
+        data=data,
+    )
+
+
+def notify_booking_cancelled_by_student(
+    db: Session,
+    *,
+    cls: Class,
+    booking_id: str,
+) -> Notification:
+    data = _class_notification_data(cls)
+    data.update({"recipient_role": "teacher", "booking_id": booking_id})
+    return create_notification(
+        db,
+        user_id=cls.teacher_id,
+        notification_type=NOTIFICATION_TYPE_BOOKING_CANCELLED,
+        title="Một học viên đã hủy đăng ký",
+        body=(
+            f"Lớp '{cls.title}' vừa có học viên hủy đăng ký. "
+            f"Sĩ số hiện tại: {cls.current_participants}/{cls.max_participants}."
+        ),
         data=data,
     )
 

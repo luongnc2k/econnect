@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from database import engine
 from job_runner import internal_job_runner_enabled, run_internal_job_runner
 from models.base import Base
-from routes import auth, upload, classes, profile, users, payments, notifications, locations
+from routes import auth, upload, classes, profile, users, payments, notifications, locations, legal
 
 # Import all models so Base.metadata knows about them
 from models.user import User
@@ -97,7 +97,13 @@ async def lifespan(_: FastAPI):
                 await job_runner_task
 
 
-app = FastAPI(lifespan=lifespan)
+# Production khong mo Swagger/OpenAPI cong khai.
+_api_docs_kwargs = (
+    {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    if app_environment() == "production"
+    else {}
+)
+app = FastAPI(lifespan=lifespan, **_api_docs_kwargs)
 
 app.add_middleware(
     CORSMiddleware,
@@ -116,6 +122,7 @@ app.include_router(users.router, prefix="/users")
 app.include_router(payments.router, prefix="/payments")
 app.include_router(notifications.router, prefix="/notifications")
 app.include_router(locations.router, prefix="/locations")
+app.include_router(legal.router, prefix="/legal")
 
 if app_environment() != "production":
     uploads_dir = Path(os.getenv("LOCAL_UPLOAD_ROOT", "uploads"))

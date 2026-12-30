@@ -38,6 +38,8 @@ from pydantic_schemas.tutor_review import (
     TutorReviewResponse,
 )
 from topic_service import ensure_topic_record, resolve_class_topic_label
+from booking_policy import build_student_booking_status
+from class_code import build_class_code
 
 router = APIRouter()
 ECONNECT_HOTLINE = "0335837165"
@@ -48,11 +50,8 @@ def _allow_direct_class_creation() -> bool:
     return raw_value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-def _build_class_code(cls: Class) -> str:
-    date_part = cls.start_time.strftime("%y%m%d")
-    raw_id = "".join(char for char in str(cls.id).upper() if char.isalnum())
-    suffix = raw_id[:4].ljust(4, "0")
-    return f"CLS-{date_part}-{suffix}"
+def _build_class_code(cls) -> str:
+    return build_class_code(cls)
 
 
 def _serialize_tutor_review(review: TutorReview) -> TutorReviewResponse:
@@ -330,28 +329,7 @@ def _build_student_booking_status_response(
     cls: Class,
     student_id: str,
 ) -> StudentClassBookingStatusResponse:
-    booking = (
-        db.query(Booking)
-        .filter(Booking.class_id == cls.id, Booking.student_id == student_id)
-        .first()
-    )
-    is_registered = bool(
-        booking
-        and booking.status in {"confirmed", "completed"}
-        and booking.payment_status == "paid"
-    )
-    return StudentClassBookingStatusResponse(
-        class_id=cls.id,
-        has_booking=booking is not None,
-        is_registered=is_registered,
-        booking_id=booking.id if booking else None,
-        booking_status=booking.status if booking else None,
-        payment_status=booking.payment_status if booking else None,
-        escrow_status=booking.escrow_status if booking else None,
-        payment_reference=booking.payment_reference if booking else None,
-        tuition_amount=booking.tuition_amount if booking else None,
-        booked_at=booking.booked_at if booking else None,
-    )
+    return build_student_booking_status(db, cls=cls, student_id=student_id)
 
 
 @router.get("/income")
@@ -721,6 +699,37 @@ def get_class_by_code(
             )
 
     raise HTTPException(status_code=404, detail="Khong tim thay lop hoc voi ma nay")
+
+
+@router.get("/{class_id}/view", response_model=ClassResponse)
+def get_class_for_viewer(
+    class_id: str,
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    """Thong tin mot lop theo id cho moi vai tro (man Chi tiet lop tai lai so lieu moi nhat)."""
+    row = (
+        db.query(Class, Topic, User, TeacherProfile)
+        .outerjoin(Topic, Class.topic_id == Topic.id)
+        .join(User, Class.teacher_id == User.id)
+        .outerjoin(TeacherProfile, TeacherProfile.user_id == User.id)
+        .filter(Class.id == class_id)
+        .first()
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Khong tim thay lop hoc")
+    cls, tp, teacher_user, teacher_profile = row
+    registered, waiting, waitlist_counts = _viewer_class_flags(db, user_dict["uid"], [cls.id])
+    return _to_class_response(
+        cls,
+        teacher_user,
+        teacher_profile,
+        topic_name=resolve_class_topic_label(cls, topic=tp),
+        location_notes_lookup=_build_location_notes_lookup(db, [cls]),
+        is_registered=cls.id in registered,
+        in_waitlist=cls.id in waiting,
+        waitlist_count=waitlist_counts.get(cls.id, 0),
+    )
 
 
 @router.get("/{class_id}/my-booking-status", response_model=StudentClassBookingStatusResponse)
