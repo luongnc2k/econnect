@@ -28,7 +28,7 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 | GET | `/profile/me` | U | Hồ sơ của tôi (kèm hồ sơ học viên/gia sư) | FR-PROF-01 |
 | PUT | `/profile/me` | U | Cập nhật hồ sơ, tài khoản ngân hàng | FR-PROF-01, 03 |
 | DELETE | `/profile/me` | S/T | Xóa tài khoản: ẩn danh thông tin cá nhân, giữ giao dịch; 400 nếu vi phạm BR-19 | FR-PROF-06 |
-| GET | `/legal/terms` · `/legal/privacy` · `/legal/account-deletion` | Công khai | Trang pháp lý HTML (`server/routes/legal.py`, cần điền thông tin đơn vị vận hành) | FR-AUTH-08, FR-PROF-06 |
+| GET | `/legal/terms` · `/legal/privacy` · `/legal/account-deletion` | Công khai | Trang pháp lý HTML (`server/routes/legal.py`, thông tin đơn vị vận hành là hằng số đầu file) | FR-AUTH-08, FR-PROF-06 |
 | POST | `/profile/me/payout-bank-account/verify` | T | Xác minh tài khoản nhận tiền với payOS | FR-PROF-03 |
 | GET | `/profile/{user_id}` | U | Hồ sơ công khai. Gia sư: `total_students` = số học viên khác nhau đã đăng ký thành công, `total_sessions` = số lớp đã hoàn thành có học viên | FR-PROF-05 |
 | GET | `/profile/featured-teachers` | U | Giảng viên nổi bật | FR-DISC-02 |

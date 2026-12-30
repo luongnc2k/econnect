@@ -78,7 +78,8 @@ Checklist này dùng để chốt release cho cả backend, mobile app, và lu�
 - [x] Khu vực Admin trong app: khiếu nại, chi trả/hoàn tiền lỗi
 
 Người vận hành cần làm:
-- [ ] Điền `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL`, `EFFECTIVE_DATE` trong `server/routes/legal.py`, đọc lại nội dung pháp lý (nên có người hiểu luật xem qua)
+- [x] Điền `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL`, `EFFECTIVE_DATE` trong `server/routes/legal.py` (bản tạm 30/12/2026, cần cập nhật khi có thông tin chính thức)
+- [ ] Đọc lại nội dung pháp lý (nên có người hiểu luật xem qua) và xác nhận email liên hệ nhận được thư
 - [ ] Bật sao lưu tự động Cloud SQL (`econnect-db` đang `backupConfiguration.enabled: false`) và chống xóa instance; thử khôi phục một lần
 - [ ] Thử tiền thật với lớp nhỏ (xem 7.1)
 - [ ] Google Play Console: URL chính sách bảo mật = `<SERVER_URL>/legal/privacy`, URL xóa tài khoản = `<SERVER_URL>/legal/account-deletion`, khai báo Data safety (tên, email, SĐT, tài khoản ngân hàng, lịch sử giao dịch; mã hóa khi truyền; người dùng yêu cầu xóa được)

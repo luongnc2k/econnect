@@ -1,7 +1,7 @@
 """Trang phap ly cong khai: dieu khoan, chinh sach bao mat, huong dan xoa tai khoan.
 
-App va Google Play tro toi cac URL nay. Cac cho [TEN DON VI], [DIA CHI], [EMAIL]
-can duoc dien truoc khi phat hanh (xem docs/production-checklist.md).
+App va Google Play tro toi cac URL nay. Thong tin don vi van hanh ben duoi
+hien cong khai tren ca 3 trang.
 """
 from html import escape
 
@@ -10,11 +10,11 @@ from fastapi.responses import HTMLResponse
 
 router = APIRouter()
 
-OPERATOR_NAME = "[TÊN ĐƠN VỊ VẬN HÀNH]"
-OPERATOR_ADDRESS = "[ĐỊA CHỈ]"
-OPERATOR_EMAIL = "[EMAIL LIÊN HỆ]"
+OPERATOR_NAME = "Nguyễn Cao Lương"
+OPERATOR_ADDRESS = "132 Nghi Tân, Đông Mai, Quảng Yên, Quảng Ninh"
+OPERATOR_EMAIL = "econnect@gmail.com"
 HOTLINE = "0335837165"
-EFFECTIVE_DATE = "[NGÀY HIỆU LỰC]"
+EFFECTIVE_DATE = "30/12/2026"
 
 _STYLE = """
 :root { color-scheme: light dark; --fg:#13233A; --muted:#4A5A70; --bg:#FFFFFF; --line:#D9E1EC; --accent:#1E5EDB; }
