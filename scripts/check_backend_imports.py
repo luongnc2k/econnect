@@ -12,6 +12,8 @@ if str(SERVER_DIR) not in sys.path:
 MODULES = [
     "database",
     "payment_gateways",
+    "email_service",
+    "email_codes",
     "middleware.auth_middleware",
     "notification_live_hub",
     "routes.auth",

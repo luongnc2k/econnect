@@ -72,7 +72,7 @@ class _TutorClassSummaryScreenState
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          strings.text(en: 'Tutor class details', vi: 'Chi tiết lớp của Tutor'),
+          strings.text(en: 'Tutor class details', vi: 'Tình trạng lớp'),
         ),
       ),
       body: RefreshIndicator(
@@ -99,7 +99,7 @@ class _TutorClassSummaryScreenState
                   Text(
                     strings.text(
                       en: 'This screen is optimized for notification deeplinks so tutors can quickly open class and payout status.',
-                      vi: 'Màn hình này tối ưu cho deeplink từ thông báo để Tutor mở nhanh tình trạng lớp và payout.',
+                      vi: 'Xem nhanh tình trạng lớp, học phí đang giữ và chi trả cho bạn.',
                     ),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: cs.onSurfaceVariant,
@@ -193,27 +193,30 @@ class _TutorSummaryCard extends StatelessWidget {
               en: 'Minimum reached',
               vi: 'Đã đủ học viên tối thiểu',
             ),
-            value: summary.minimumParticipantsReached
+            value: summary.currentParticipants >= summary.minParticipants
                 ? strings.text(en: 'Yes', vi: 'Có')
                 : strings.text(en: 'No', vi: 'Chưa'),
           ),
           _TutorSummaryRow(
             label: strings.text(
               en: 'Tutor teaching confirmation',
-              vi: 'Tutor xác nhận dạy',
+              vi: 'Xác nhận dạy',
             ),
             value: strings.genericStatusLabel(summary.tutorConfirmationStatus),
           ),
           _TutorSummaryRow(
-            label: strings.text(en: 'Total escrow', vi: 'Tổng escrow'),
+            label: strings.text(
+              en: 'Total escrow',
+              vi: 'Học phí EConnect đang giữ',
+            ),
             value: '${summary.totalEscrowHeld} VND',
           ),
           _TutorSummaryRow(
-            label: strings.text(en: 'Payout status', vi: 'Trạng thái payout'),
+            label: strings.text(en: 'Payout status', vi: 'Trạng thái chi trả'),
             value: strings.genericStatusLabel(summary.tutorPayoutStatus),
           ),
           _TutorSummaryRow(
-            label: strings.text(en: 'Payout amount', vi: 'Số tiền payout'),
+            label: strings.text(en: 'Payout amount', vi: 'Số tiền chi trả'),
             value: '${summary.tutorPayoutAmount} VND',
           ),
           _TutorSummaryRow(

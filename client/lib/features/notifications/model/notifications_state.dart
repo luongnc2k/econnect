@@ -12,6 +12,7 @@ abstract final class NotificationFilterKeys {
   static const disputeResolved = 'dispute_resolved';
   static const disputeOpened = 'dispute_opened';
   static const bookingCancelled = 'booking_cancelled';
+  static const classEndedCheck = 'class_ended_check';
 }
 
 abstract final class NotificationGroupingModes {

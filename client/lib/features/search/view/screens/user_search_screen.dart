@@ -165,8 +165,8 @@ class _UserSearchScreenState extends ConsumerState<UserSearchScreen> {
                     ? Center(
                         child: Text(
                           strings.text(
-                            en: 'Enter a name, phone number, or class code to search',
-                            vi: 'Nhập tên, số điện thoại hoặc mã lớp để tìm',
+                            en: 'Enter a name or class code to search',
+                            vi: 'Nhập tên hoặc mã lớp để tìm',
                           ),
                         ),
                       )

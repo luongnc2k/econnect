@@ -30,6 +30,11 @@ class CreateClassScreen extends ConsumerStatefulWidget {
 
 class _CreateClassScreenState extends ConsumerState<CreateClassScreen>
     with WidgetsBindingObserver {
+  /// Khop server (CANCEL_UNDERFILLED_CLASSES_HOURS = 4, +1 gio cho hoc vien dang ky).
+  static const _underfilledCancelHours = 4;
+  static const _minimumLeadHours = _underfilledCancelHours + 1;
+  static const _minTuitionPerStudent = 10000;
+
   final _formKey = GlobalKey<FormState>();
 
   final _topicController = TextEditingController();
@@ -272,7 +277,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen>
   Future<void> _pickDateTime({required bool isStart}) async {
     final now = DateTime.now();
     final initialDate = isStart
-        ? (_startTime ?? now.add(const Duration(hours: 1)))
+        ? (_startTime ?? now.add(const Duration(hours: _minimumLeadHours + 1)))
         : (_endTime ?? (_startTime ?? now).add(const Duration(hours: 1)));
 
     final date = await showDatePicker(
@@ -540,12 +545,14 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen>
       return;
     }
 
-    if (!_startTime!.isAfter(DateTime.now())) {
+    if (_startTime!.isBefore(
+      DateTime.now().add(const Duration(hours: _minimumLeadHours)),
+    )) {
       final strings = ref.read(appStringsProvider);
       _showMessage(
         strings.text(
-          en: 'Start time must be after the current time.',
-          vi: 'Giờ bắt đầu phải sau thời điểm hiện tại',
+          en: 'Start time must be at least $_minimumLeadHours hours from now: a class without enough students is cancelled $_underfilledCancelHours hours before it starts.',
+          vi: 'Giờ bắt đầu phải cách hiện tại ít nhất $_minimumLeadHours giờ: lớp chưa đủ học viên tối thiểu sẽ tự hủy trước giờ học $_underfilledCancelHours giờ.',
         ),
       );
       return;
@@ -553,6 +560,19 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen>
 
     final minParticipants = int.tryParse(_minParticipantsController.text) ?? 1;
     final maxParticipants = int.tryParse(_maxParticipantsController.text) ?? 0;
+    final totalPrice =
+        double.tryParse(_priceController.text.replaceAll(',', '')) ?? 0;
+    if (maxParticipants > 0 &&
+        totalPrice / maxParticipants < _minTuitionPerStudent) {
+      final strings = ref.read(appStringsProvider);
+      _showMessage(
+        strings.text(
+          en: 'Tuition per student (total ÷ maximum students) must be at least 10,000 VND.',
+          vi: 'Học phí mỗi học viên (tổng học phí ÷ số tối đa) phải từ 10.000đ trở lên.',
+        ),
+      );
+      return;
+    }
     if (maxParticipants < minParticipants) {
       final strings = ref.read(appStringsProvider);
       _showMessage(
@@ -1117,6 +1137,18 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen>
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              strings.text(
+                en: 'If the class has fewer than the minimum number of students $_underfilledCancelHours hours before it starts, it is cancelled automatically: students get a full refund, and your creation fee is refunded if no student remains.',
+                vi: 'Nếu trước giờ học $_underfilledCancelHours giờ lớp chưa đủ số học viên tối thiểu, lớp tự hủy: học viên được hoàn 100%, bạn được hoàn phí tạo lớp nếu không còn học viên nào.',
+              ),
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 12),
             _FormField(

@@ -162,6 +162,19 @@ class ClassSeatBadge extends StatelessWidget {
       );
       fg = Pallete.navy;
       bg = const Color(0xFFE8EDF5);
+    } else if (session.studentsNeededForMinimum > 0) {
+      final min = session.minParticipants!;
+      icon = Icons.hourglass_top_rounded;
+      label = strings.text(
+        en: '$current/$max · min $min',
+        vi: '$current/$max · cần $min',
+      );
+      semantics = strings.text(
+        en: '$current of $max students, needs at least $min to run',
+        vi: '$current trên $max học viên, cần tối thiểu $min để mở lớp',
+      );
+      fg = Pallete.warning;
+      bg = Pallete.warningSoft;
     } else {
       final nearlyFull = (session.seatsLeft ?? 99) <= 2;
       icon = Icons.groups_outlined;

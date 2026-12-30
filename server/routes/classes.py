@@ -38,7 +38,7 @@ from pydantic_schemas.tutor_review import (
     TutorReviewResponse,
 )
 from topic_service import ensure_topic_record, resolve_class_topic_label
-from booking_policy import build_student_booking_status
+from booking_policy import build_student_booking_status, contact_window_open, underfilled_cancel_at
 from class_code import build_class_code
 
 router = APIRouter()
@@ -271,7 +271,11 @@ def _to_class_response(
         seats_left=max(cls.max_participants - cls.current_participants, 0),
         is_full=cls.current_participants >= cls.max_participants,
         location_district=_location_district(cls.location_address),
+        underfilled_cancel_at=underfilled_cancel_at(cls),
         is_registered=is_registered,
+        teacher_phone=(
+            teacher_user.phone if is_registered and contact_window_open(cls) else None
+        ),
         in_waitlist=in_waitlist,
         waitlist_count=waitlist_count,
     )
@@ -891,6 +895,7 @@ def get_class_detail(
         .all()
     )
 
+    show_phones = contact_window_open(cls)
     enrolled = [
         EnrolledStudentBrief(
             id=student.id,
@@ -898,6 +903,7 @@ def get_class_detail(
             avatar_url=student.avatar_url,
             status=booking.status,
             booked_at=booking.booked_at,
+            phone=student.phone if show_phones else None,
         )
         for booking, student in bookings
     ]

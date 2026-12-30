@@ -53,6 +53,12 @@ class ClassSessionMapper {
       teacherReviewCount: teacher['total_reviews'] as int?,
       currentParticipants: current,
       maxParticipants: maxSlots,
+      minParticipants: (m['min_participants'] as num?)?.toInt(),
+      underfilledCancelAt: m['underfilled_cancel_at'] == null
+          ? null
+          : parseBackendTime(m['underfilled_cancel_at'] as Object),
+      teacherPhone: _nonBlank(m['teacher_phone']),
+      tutorConfirmationStatus: m['tutor_confirmation_status'] as String?,
       tuitionAmount: m['tuition_amount'] != null
           ? _toWholeVnd(m['tuition_amount'])
           : studentPrice,
@@ -65,6 +71,11 @@ class ClassSessionMapper {
       inWaitlist: m['in_waitlist'] == true,
       waitlistCount: (m['waitlist_count'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  static String? _nonBlank(Object? value) {
+    final text = value?.toString().trim() ?? '';
+    return text.isEmpty ? null : text;
   }
 
   static DateTime parseBackendTime(Object value) {

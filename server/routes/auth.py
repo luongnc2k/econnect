@@ -20,6 +20,13 @@ import bcrypt
 import jwt
 
 from middleware.auth_middleware import auth_middleware
+from email_codes import (
+    PURPOSE_EMAIL_VERIFY,
+    PURPOSE_PASSWORD_RESET,
+    consume_code,
+    issue_code,
+)
+from email_service import is_email_configured
 
 ADMIN_CREATE_SECRET = os.getenv("ADMIN_CREATE_SECRET", "")
 JWT_SECRET = os.getenv("JWT_SECRET", "dev_jwt_secret_change_me_please_32bytes")
@@ -32,6 +39,50 @@ def _allowed_google_audiences() -> set[str]:
 
 
 router = APIRouter()
+
+EMAIL_NOT_VERIFIED_STATUS = 428
+_EMAIL_NOT_CONFIGURED_DETAIL = (
+    "Chưa hỗ trợ gửi mã qua email. Vui lòng gọi hotline 0335837165 để được hỗ trợ."
+)
+
+
+def _normalize_email(value: str) -> str:
+    normalized = (value or "").strip().lower()
+    if "@" not in normalized:
+        raise ValueError("email khong hop le")
+    return normalized
+
+
+class EmailRequest(BaseModel):
+    email: str
+
+    @field_validator("email")
+    @classmethod
+    def email_normalized(cls, value: str) -> str:
+        return _normalize_email(value)
+
+
+class EmailCodeConfirm(EmailRequest):
+    code: str
+
+
+class PasswordResetConfirm(EmailCodeConfirm):
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def password_min_length(cls, value: str) -> str:
+        if len(value) < 8:
+            raise ValueError("Mật khẩu phải có ít nhất 8 ký tự")
+        return value
+
+
+def _active_user_by_email(db: Session, email: str) -> Optional[User]:
+    return (
+        db.query(User)
+        .filter(User.email == email, User.is_active.is_(True), User.role != "admin")
+        .first()
+    )
 
 
 def _jwt_exp_minutes() -> int:
@@ -67,6 +118,8 @@ def signup_user(user: UserCreate, db: Session = Depends(get_db)):
         full_name=user.full_name,
         role=user.role,
         is_active=True,
+        # Chua cau hinh gui email thi khong bat xac minh (khong co cach nhan ma).
+        email_verified=not is_email_configured(),
     )
 
     db.add(new_user)
@@ -93,6 +146,13 @@ def signup_user(user: UserCreate, db: Session = Depends(get_db)):
 
     db.commit()
     db.refresh(new_user)
+    if not new_user.email_verified:
+        try:
+            issue_code(db, new_user, PURPOSE_EMAIL_VERIFY)
+        except HTTPException:
+            # Tai khoan da tao; nguoi dung bam "Gui lai ma" o man xac minh.
+            pass
+        db.refresh(new_user)
     return new_user
 
 
@@ -188,6 +248,8 @@ async def login_with_google(body: GoogleLoginRequest, db: Session = Depends(get_
 
     if not user_db.avatar_url and picture:
         user_db.avatar_url = picture
+    # Google da xac minh email nay.
+    user_db.email_verified = True
 
     user_db.last_login_at = datetime.now(timezone.utc)
     db.commit()
@@ -206,10 +268,23 @@ def login_user(user: UserLogin, db: Session = Depends(get_db)):
     if not user_db.is_active:
         raise HTTPException(403, 'Tai khoan da bi khoa')
 
+    if not user_db.password_hash:
+        raise HTTPException(
+            400,
+            'Tai khoan nay dang ky bang Google. Vui long dang nhap bang Google '
+            'hoac dung "Quen mat khau" de dat mat khau.',
+        )
+
     is_match = bcrypt.checkpw(user.password.encode(), user_db.password_hash)
 
     if not is_match:
         raise HTTPException(400, 'Email hoac mat khau khong dung')
+    if not user_db.email_verified:
+        # 428: app chuyen sang man nhap ma xac minh.
+        raise HTTPException(
+            EMAIL_NOT_VERIFIED_STATUS,
+            'Email chưa được xác minh. Nhập mã đã gửi tới email để kích hoạt tài khoản.',
+        )
 
     user_db.last_login_at = datetime.now(timezone.utc)
     db.commit()
@@ -257,3 +332,46 @@ def current_user_data(db: Session = Depends(get_db), user_dict=Depends(auth_midd
         raise HTTPException(403, 'Tai khoan da bi khoa')
 
     return user
+
+
+@router.post("/password-reset/request")
+def request_password_reset(body: EmailRequest, db: Session = Depends(get_db)):
+    """Gui ma dat lai mat khau. Khong cho biet email co ton tai hay khong."""
+    if not is_email_configured():
+        raise HTTPException(status_code=503, detail=_EMAIL_NOT_CONFIGURED_DETAIL)
+    user = _active_user_by_email(db, body.email)
+    if user is not None:
+        issue_code(db, user, PURPOSE_PASSWORD_RESET)
+    return {"message": "Nếu email đã đăng ký, mã đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra hộp thư (cả mục Spam)."}
+
+
+@router.post("/password-reset/confirm")
+def confirm_password_reset(body: PasswordResetConfirm, db: Session = Depends(get_db)):
+    user = _active_user_by_email(db, body.email)
+    consume_code(db, user, PURPOSE_PASSWORD_RESET, body.code)
+    user.password_hash = bcrypt.hashpw(body.new_password.encode(), bcrypt.gensalt())
+    # Nhan duoc ma qua email = da chung minh so huu email.
+    user.email_verified = True
+    db.commit()
+    return {"message": "Đã đặt lại mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới."}
+
+
+@router.post("/email-verification/request")
+def request_email_verification(body: EmailRequest, db: Session = Depends(get_db)):
+    if not is_email_configured():
+        raise HTTPException(status_code=503, detail=_EMAIL_NOT_CONFIGURED_DETAIL)
+    user = _active_user_by_email(db, body.email)
+    if user is not None and not user.email_verified:
+        issue_code(db, user, PURPOSE_EMAIL_VERIFY)
+    return {"message": "Nếu email chưa xác minh, mã mới đã được gửi. Vui lòng kiểm tra hộp thư (cả mục Spam)."}
+
+
+@router.post("/email-verification/confirm")
+def confirm_email_verification(body: EmailCodeConfirm, db: Session = Depends(get_db)):
+    user = _active_user_by_email(db, body.email)
+    if user is not None and user.email_verified:
+        return {"message": "Email đã được xác minh. Vui lòng đăng nhập."}
+    consume_code(db, user, PURPOSE_EMAIL_VERIFY, body.code)
+    user.email_verified = True
+    db.commit()
+    return {"message": "Đã xác minh email. Vui lòng đăng nhập."}

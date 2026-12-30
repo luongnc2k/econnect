@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import hashlib
 from decimal import Decimal
 from html import escape
 import logging
@@ -23,6 +24,7 @@ from models.student_profile import StudentProfile
 from models.teacher_profile import TeacherProfile
 from models.user import User
 from notification_service import (
+    dispatch_class_ended_check_notifications,
     dispatch_due_class_starting_soon_notifications,
     notify_booking_cancelled_by_student,
     notify_class_cancelled,
@@ -75,6 +77,7 @@ from topic_service import ensure_topic_record
 from booking_policy import (
     SELF_CANCEL_REASON,
     build_student_booking_status,
+    class_start_lead_block_reason,
     self_cancel_block_reason,
 )
 from class_code import build_class_code
@@ -88,6 +91,11 @@ LEGACY_CLASS_FULL_REFUND_REASON = "Lop da het cho, tu dong hoan tien oversell"
 CLASS_FULL_DETAIL = "Lớp đã đủ học viên. Bạn có thể bật Báo tôi khi có chỗ."
 CREATION_FEE_REFUND_PAYOUT_PAYMENT_TYPE = "creation_fee_refund_payout"
 STUDENT_REFUND_PAYOUT_PAYMENT_TYPE = "refund_payout"
+_PAYOUT_REFERENCE_PREFIX = {
+    "payout": "OUT",
+    STUDENT_REFUND_PAYOUT_PAYMENT_TYPE: "SRF",
+    CREATION_FEE_REFUND_PAYOUT_PAYMENT_TYPE: "RFC",
+}
 EMPTY_CLASS_NO_STUDENT_REASON = "Khong co hoc vien dang ky cho buoi hoc"
 COMPLAINT_WINDOW = timedelta(hours=2)
 ECONNECT_HOTLINE = "0335837165"
@@ -159,6 +167,45 @@ def _log_payout_failure(
 
 def _generate_transaction_ref(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:16].upper()}"
+
+
+def _payout_reference_id(
+    db: Session,
+    *,
+    payment_type: str,
+    subject_id: str,
+    class_id: Optional[str] = None,
+    booking_id: Optional[str] = None,
+) -> str:
+    """Ma gui payOS (reference_id + idempotency key) cho lan chi tiep theo.
+
+    Ma chi phu thuoc loai lenh, doi tuong (subject_id) va so lan payOS da tu choi
+    ro rang. Request loi/rollback sau khi payOS da nhan lenh, hoac loi mang khong
+    ro ket qua, se dung lai dung ma nay o lan sau nen payOS khong chuyen tien hai lan.
+    """
+    query = db.query(func.count(Payment.id)).filter(
+        Payment.payment_type == payment_type,
+        Payment.status == "failed",
+        Payment.provider_outcome_unknown.is_(False),
+    )
+    if booking_id:
+        query = query.filter(Payment.booking_id == booking_id)
+    else:
+        query = query.filter(Payment.class_id == class_id)
+    attempt = (query.scalar() or 0) + 1
+    digest = hashlib.sha1(f"{payment_type}:{subject_id}".encode()).hexdigest()[:12].upper()
+    return f"{_PAYOUT_REFERENCE_PREFIX[payment_type]}-{digest}-{attempt:02d}"
+
+
+def _tuition_payment_id_for_booking(db: Session, booking_id: str) -> str:
+    """Hoc phi goc cua lan dang ky gan nhat (booking co the duoc dang ky lai sau khi huy)."""
+    tuition = (
+        db.query(Payment.id)
+        .filter(Payment.booking_id == booking_id, Payment.payment_type == "tuition")
+        .order_by(Payment.created_at.desc())
+        .first()
+    )
+    return tuition[0] if tuition else booking_id
 
 
 def _format_cancel_underfilled_reason(hours: float) -> str:
@@ -562,6 +609,20 @@ def _mark_minimum_participants_reached(db: Session, cls: Class) -> None:
     notify_tutor_minimum_reached(db, cls=cls)
 
 
+def _unmark_minimum_participants_if_below(cls: Class) -> None:
+    """Si so tut duoi toi thieu (hoc vien huy) -> lop quay lai cho du hoc vien.
+
+    Gia su phai xac nhan day lai khi lop du nguoi tro lai.
+    """
+    if cls.current_participants >= cls.min_participants:
+        return
+    cls.minimum_participants_reached = False
+    cls.minimum_participants_reached_at = None
+    if cls.tutor_confirmation_status in {"pending", "confirmed"}:
+        cls.tutor_confirmation_status = "waiting_minimum"
+        cls.tutor_confirmed_at = None
+
+
 def _create_refund_payment(
     db: Session,
     *,
@@ -738,13 +799,20 @@ def _create_student_refund_payout_attempt(
     processed_at: datetime,
 ) -> Payment:
     transaction_ref = _generate_transaction_ref("SRF")
+    reference_id = _payout_reference_id(
+        db,
+        payment_type=STUDENT_REFUND_PAYOUT_PAYMENT_TYPE,
+        subject_id=_tuition_payment_id_for_booking(db, booking.id),
+        booking_id=booking.id,
+    )
+    outcome_unknown = False
 
     try:
         student_profile = _get_student_profile(db, booking.student_id)
         bank_bin, bank_account_number = _require_student_refund_destination(student_profile)
         payout_result = create_provider_payout(
             provider=PAYOS_PROVIDER,
-            reference_id=transaction_ref,
+            reference_id=reference_id,
             amount=Decimal(refund_payment.amount),
             description=_build_student_refund_description(cls),
             to_bin=bank_bin,
@@ -764,6 +832,7 @@ def _create_student_refund_payout_attempt(
             ),
         )
     except PaymentGatewayError as exc:
+        outcome_unknown = exc.outcome_unknown
         payout_payment = _build_student_refund_payout_payment(
             booking=booking,
             refund_payment=refund_payment,
@@ -775,6 +844,8 @@ def _create_student_refund_payout_attempt(
             processed_at=processed_at,
             failure_reason=str(exc),
         )
+    payout_payment.provider_reference_id = reference_id
+    payout_payment.provider_outcome_unknown = outcome_unknown
 
     if payout_payment.status == "failed":
         _log_payout_failure(
@@ -916,6 +987,7 @@ def _refund_booking(
         and target_class.start_time > processed_at
     ):
         target_class.current_participants = _sync_class_participants(db, target_class.id)
+        _unmark_minimum_participants_if_below(target_class)
         notify_waitlist_seat_available(db, cls=target_class)
 
 
@@ -1106,6 +1178,9 @@ def create_class_payment_request(
     )
 
     class_data = body.class_payload
+    lead_block = class_start_lead_block_reason(class_data.start_time, _now())
+    if lead_block:
+        raise HTTPException(status_code=400, detail=lead_block)
     resolved_topic = ensure_topic_record(db, class_data.topic)
     selected_location = get_active_learning_location_or_400(db, class_data.location_id)
 
@@ -1620,6 +1695,8 @@ def retry_class_payout(
             processed_at=now,
         )
     except PaymentGatewayError as exc:
+        cls.tutor_payout_status = "failed"
+        db.commit()
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     db.commit()
 
@@ -1695,6 +1772,8 @@ def retry_creation_fee_refund(
             processed_at=now,
         )
     except PaymentGatewayError as exc:
+        cls.creation_payment_status = "refund_failed"
+        db.commit()
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     db.commit()
 
@@ -2312,6 +2391,36 @@ def _held_booking_rows_for_class(db: Session, class_id: str) -> list[tuple[Booki
     )
 
 
+def _record_failed_payout_attempt(
+    db: Session,
+    *,
+    exc: PaymentGatewayError,
+    payment_type: str,
+    cls: Class,
+    amount: Decimal,
+    transaction_ref: str,
+    reference_id: str,
+) -> None:
+    """Luu lan chi gia su/hoan phi tao lop bi loi de lan thu lai chon dung ma payOS."""
+    db.add(
+        Payment(
+            id=str(uuid.uuid4()),
+            class_id=cls.id,
+            payer_user_id=cls.teacher_id,
+            payee_user_id=cls.teacher_id,
+            booking_id=None,
+            payment_type=payment_type,
+            provider=PAYOS_PROVIDER,
+            amount=amount,
+            status="failed",
+            transaction_ref=transaction_ref,
+            provider_reference_id=reference_id,
+            provider_outcome_unknown=exc.outcome_unknown,
+            failure_reason=str(exc),
+        )
+    )
+
+
 def _build_payout_payment(
     *,
     cls: Class,
@@ -2399,15 +2508,30 @@ def _create_payout_attempt(
     bank_bin, bank_account_number = _require_teacher_payout_destination(teacher_profile)
     payout_amount = sum((Decimal(payment.amount) for _, payment in booking_rows), Decimal("0"))
     transaction_ref = _generate_transaction_ref("OUT")
-
-    payout_result = create_provider_payout(
-        provider=PAYOS_PROVIDER,
-        reference_id=transaction_ref,
-        amount=payout_amount,
-        description=_build_payout_description(cls),
-        to_bin=bank_bin,
-        to_account_number=bank_account_number,
+    reference_id = _payout_reference_id(
+        db, payment_type="payout", subject_id=cls.id, class_id=cls.id
     )
+
+    try:
+        payout_result = create_provider_payout(
+            provider=PAYOS_PROVIDER,
+            reference_id=reference_id,
+            amount=payout_amount,
+            description=_build_payout_description(cls),
+            to_bin=bank_bin,
+            to_account_number=bank_account_number,
+        )
+    except PaymentGatewayError as exc:
+        _record_failed_payout_attempt(
+            db,
+            exc=exc,
+            payment_type="payout",
+            cls=cls,
+            amount=payout_amount,
+            transaction_ref=transaction_ref,
+            reference_id=reference_id,
+        )
+        raise
 
     payout_payment = _build_payout_payment(
         cls=cls,
@@ -2416,6 +2540,7 @@ def _create_payout_attempt(
         payout_result=payout_result,
         processed_at=processed_at,
     )
+    payout_payment.provider_reference_id = reference_id
     _apply_class_payout_state(
         cls=cls,
         booking_rows=booking_rows,
@@ -2677,6 +2802,7 @@ def _cancel_finished_empty_classes(
                 "reason": EMPTY_CLASS_NO_STUDENT_REASON,
             }
         )
+        db.commit()
 
     return cancelled
 
@@ -2738,15 +2864,33 @@ def _create_creation_fee_refund_payout_attempt(
     bank_bin, bank_account_number = _require_teacher_payout_destination(teacher_profile)
     refund_amount = Decimal(cls.creation_fee_amount)
     transaction_ref = _generate_transaction_ref("RFC")
-
-    payout_result = create_provider_payout(
-        provider=PAYOS_PROVIDER,
-        reference_id=transaction_ref,
-        amount=refund_amount,
-        description=_build_creation_fee_refund_description(cls),
-        to_bin=bank_bin,
-        to_account_number=bank_account_number,
+    reference_id = _payout_reference_id(
+        db,
+        payment_type=CREATION_FEE_REFUND_PAYOUT_PAYMENT_TYPE,
+        subject_id=cls.id,
+        class_id=cls.id,
     )
+
+    try:
+        payout_result = create_provider_payout(
+            provider=PAYOS_PROVIDER,
+            reference_id=reference_id,
+            amount=refund_amount,
+            description=_build_creation_fee_refund_description(cls),
+            to_bin=bank_bin,
+            to_account_number=bank_account_number,
+        )
+    except PaymentGatewayError as exc:
+        _record_failed_payout_attempt(
+            db,
+            exc=exc,
+            payment_type=CREATION_FEE_REFUND_PAYOUT_PAYMENT_TYPE,
+            cls=cls,
+            amount=refund_amount,
+            transaction_ref=transaction_ref,
+            reference_id=reference_id,
+        )
+        raise
 
     refund_payment = _build_creation_fee_refund_payout_payment(
         cls=cls,
@@ -2755,6 +2899,7 @@ def _create_creation_fee_refund_payout_attempt(
         payout_result=payout_result,
         processed_at=processed_at,
     )
+    refund_payment.provider_reference_id = reference_id
     _apply_creation_fee_refund_payout_state(
         cls=cls,
         refund_payment=refund_payment,
@@ -2944,9 +3089,12 @@ def notify_classes_starting_soon(
     x_job_secret: Optional[str] = Header(default=None),
 ):
     _require_admin_or_job_secret(db, user_dict=user_dict, x_job_secret=x_job_secret)
-    notified = dispatch_due_class_starting_soon_notifications(db, now=_now())
+    now = _now()
+    notified = dispatch_due_class_starting_soon_notifications(db, now=now)
+    # Cung job (5 phut/lan): hoi hoc vien sau buoi hoc de khieu nai kip truoc khi chi tra.
+    ended_checks = dispatch_class_ended_check_notifications(db, now=now)
     db.commit()
-    return {"notified": notified, "count": len(notified)}
+    return {"notified": notified, "count": len(notified), "ended_checks": ended_checks}
 
 
 @router.post("/jobs/cancel-underfilled-classes")
@@ -2966,9 +3114,15 @@ def cancel_underfilled_classes(
     )
 
     cancelled = []
-    for cls in classes:
+    for candidate in classes:
+        # Khoa lop: thanh toan dang xac nhan cung luc phai cho job xu ly xong.
+        cls = _get_class_or_404(db, candidate.id, for_update=True)
+        if cls.status != "scheduled" or cls.start_time <= now:
+            db.commit()
+            continue
         active_count = _sync_class_participants(db, cls.id)
         if active_count >= cls.min_participants:
+            db.commit()
             continue
 
         cls.status = "cancelled"
@@ -3023,6 +3177,8 @@ def cancel_underfilled_classes(
             notify_teacher=True,
         )
         cancelled.append(cls.id)
+        # Commit tung lop: loi o lop sau khong lam mat ghi nhan lenh hoan tien da gui payOS.
+        db.commit()
 
     db.commit()
     return {"cancelled_class_ids": cancelled, "count": len(cancelled)}
@@ -3037,8 +3193,7 @@ def release_eligible_payouts(
     _require_admin_or_job_secret(db, user_dict=user_dict, x_job_secret=x_job_secret)
     now = _now()
     released = _cancel_finished_empty_classes(db=db, now=now)
-    # Ghi cac lop vua huy truoc khi truy van/khoa lai (populate_existing se doc lai tu DB).
-    db.flush()
+    db.commit()
     eligible_classes = (
         db.query(Class)
         .filter(
@@ -3049,6 +3204,8 @@ def release_eligible_payouts(
         .all()
     )
     for eligible in eligible_classes:
+        # Commit lop truoc (tung lop mot): loi o lop sau khong xoa ghi nhan lenh chi da gui payOS.
+        db.commit()
         # Khoa lop va doc lai: khieu nai co the vua mo sau khi truy van danh sach.
         cls = _get_class_or_404(db, eligible.id, for_update=True)
         if cls.has_active_dispute or cls.tutor_payout_status not in {"pending", "processing"}:

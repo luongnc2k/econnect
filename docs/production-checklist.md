@@ -80,6 +80,7 @@ Checklist này dùng để chốt release cho cả backend, mobile app, và lu�
 Người vận hành cần làm:
 - [x] Điền `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL`, `EFFECTIVE_DATE` trong `server/routes/legal.py` (bản tạm 30/12/2026, cần cập nhật khi có thông tin chính thức)
 - [ ] Đọc lại nội dung pháp lý (nên có người hiểu luật xem qua) và xác nhận email liên hệ nhận được thư
+- [ ] Bật gửi email (Gmail SMTP, xem `docs/deploy-gcp.md` mục "Bật gửi email"), rồi thử: đăng ký bằng email → nhận mã → đăng nhập; Quên mật khẩu → nhận mã → đăng nhập bằng mật khẩu mới
 - [x] Bật sao lưu tự động Cloud SQL (hằng ngày 02:00 giờ VN, giữ 7 bản) và chống xóa instance `econnect-db` (30/12/2026)
 - [ ] Thử khôi phục một bản sao lưu vào instance tạm (không khôi phục đè lên `econnect-db`)
 - [ ] Thử tiền thật với lớp nhỏ (xem 7.1)

@@ -21,6 +21,8 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 | POST | `/auth/google` | - | Đăng nhập/đăng ký bằng Google ID token (`allow_signup`, `role`) | FR-AUTH-03 |
 | GET | `/auth/` | U | Lấy người dùng hiện tại (khôi phục phiên) | FR-AUTH-04 |
 | POST | `/auth/create-admin` | `x-admin-secret` | Tạo admin | FR-AUTH-06 |
+| POST | `/auth/email-verification/request` · `/confirm` | - | Gửi lại / xác nhận mã xác minh email (`{email}` / `{email, code}`) | FR-AUTH-09 |
+| POST | `/auth/password-reset/request` · `/confirm` | - | Gửi mã / đặt mật khẩu mới (`{email, code, new_password}`); 503 khi chưa cấu hình SMTP | FR-AUTH-10 |
 
 ### 2.2 Hồ sơ, người dùng, tệp
 | Method | Đường dẫn | Vai trò | Chức năng | Yêu cầu |

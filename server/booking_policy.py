@@ -7,10 +7,46 @@ from sqlalchemy.orm import Session
 from models.booking import Booking
 from models.class_ import Class
 from pydantic_schemas.class_response import StudentClassBookingStatusResponse
+from runtime_checks import cancel_underfilled_classes_hours
 
 # Hoc vien tu huy trong app truoc gio hoc it nhat 12 gio thi duoc hoan 100%.
 SELF_CANCEL_NOTICE = timedelta(hours=12)
 SELF_CANCEL_REASON = "Học viên tự hủy đăng ký"
+
+# Thoi gian toi thieu de hoc vien kip dang ky truoc moc tu huy lop thieu hoc vien.
+MIN_REGISTRATION_WINDOW = timedelta(hours=1)
+# Hoc vien/gia su thay SĐT cua nhau tu khi dang ky den 2 gio sau gio ket thuc.
+CONTACT_WINDOW_AFTER_END = timedelta(hours=2)
+
+
+def underfilled_cancel_at(cls) -> datetime:
+    """Moc he thong tu huy lop neu chua du hoc vien toi thieu (FR-LIFE-03)."""
+    return cls.start_time - timedelta(hours=cancel_underfilled_classes_hours())
+
+
+def minimum_class_lead() -> timedelta:
+    return timedelta(hours=cancel_underfilled_classes_hours()) + MIN_REGISTRATION_WINDOW
+
+
+def class_start_lead_block_reason(start_time: datetime, now: datetime) -> Optional[str]:
+    """Lop bat dau qua som se bi tu huy ngay vi chua kip co hoc vien."""
+    normalized = start_time if start_time.tzinfo else start_time.replace(tzinfo=timezone.utc)
+    lead = minimum_class_lead()
+    if normalized - now < lead:
+        hours = cancel_underfilled_classes_hours()
+        lead_hours = lead.total_seconds() / 3600
+        return (
+            f"Giờ bắt đầu phải cách hiện tại ít nhất {lead_hours:g} giờ: lớp chưa đủ học viên "
+            f"tối thiểu sẽ tự hủy trước giờ học {hours:g} giờ, cần thời gian để học viên đăng ký."
+        )
+    return None
+
+
+def contact_window_open(cls, now: Optional[datetime] = None) -> bool:
+    now = now or datetime.now(timezone.utc)
+    if cls.status not in {"scheduled", "completed"}:
+        return False
+    return now <= cls.end_time + CONTACT_WINDOW_AFTER_END
 
 
 def self_cancel_deadline(cls) -> datetime:

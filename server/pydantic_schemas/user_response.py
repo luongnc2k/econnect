@@ -14,6 +14,7 @@ class UserResponse(BaseModel):
     avatar_url: Optional[str] = None
     role: Literal["student", "teacher", "admin"]
     is_active: bool
+    email_verified: bool = True
     last_login_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None

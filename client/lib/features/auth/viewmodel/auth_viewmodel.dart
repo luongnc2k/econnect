@@ -11,6 +11,20 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'auth_viewmodel.g.dart';
 
+/// Server tra 428 khi dang nhap bang email chua xac minh.
+const emailNotVerifiedStatusCode = 428;
+
+/// Loi dang nhap: email chua xac minh, man dang nhap chuyen sang nhap ma.
+class EmailNotVerifiedError {
+  final String email;
+  final String message;
+
+  const EmailNotVerifiedError({required this.email, required this.message});
+
+  @override
+  String toString() => message;
+}
+
 // Web OAuth client ID cua project econnect-vht, truyen qua --dart-define.
 const _googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
@@ -73,6 +87,11 @@ class AuthViewModel extends _$AuthViewModel {
     );
 
     switch (res) {
+      case Left(value: final l) when l.statusCode == emailNotVerifiedStatusCode:
+        state = AsyncValue.error(
+          EmailNotVerifiedError(email: email, message: l.message),
+          StackTrace.current,
+        );
       case Left(value: final l):
         state = AsyncValue.error(l.message, StackTrace.current);
       case Right(value: final r):
@@ -84,8 +103,9 @@ class AuthViewModel extends _$AuthViewModel {
     state = const AsyncValue.loading();
     try {
       final googleSignIn = GoogleSignIn(
-        serverClientId:
-            _googleServerClientId.isEmpty ? null : _googleServerClientId,
+        serverClientId: _googleServerClientId.isEmpty
+            ? null
+            : _googleServerClientId,
         scopes: const ['email', 'profile'],
       );
       await googleSignIn.signOut();

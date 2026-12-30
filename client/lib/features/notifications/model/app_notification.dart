@@ -40,7 +40,7 @@ class AppNotification {
       case 'minimum_participants_reached':
         return 'Đủ tối thiểu';
       case 'tutor_confirmed_teaching':
-        return 'Tutor xác nhận';
+        return 'Gia sư xác nhận';
       case 'class_starting_soon':
         return 'Sắp diễn ra';
       case 'class_cancelled':
@@ -50,12 +50,14 @@ class AppNotification {
             ? 'Hoàn phí tạo lớp'
             : 'Hoàn tiền';
       case 'payout_updated':
-        return 'Payout';
+        return 'Chi trả';
       case 'dispute_opened':
       case 'dispute_resolved':
         return 'Khiếu nại';
       case 'booking_cancelled':
         return 'Hủy đăng ký';
+      case 'class_ended_check':
+        return 'Sau buổi học';
       default:
         return type;
     }

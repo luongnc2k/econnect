@@ -8,6 +8,7 @@ class UserModel {
   final String? avatarUrl;
   final String role;
   final bool isActive;
+  final bool emailVerified;
   final DateTime? lastLoginAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -22,6 +23,7 @@ class UserModel {
     this.avatarUrl,
     required this.role,
     required this.isActive,
+    this.emailVerified = true,
     this.lastLoginAt,
     this.createdAt,
     this.updatedAt,
@@ -50,6 +52,7 @@ class UserModel {
       avatarUrl: avatarUrl ?? this.avatarUrl,
       role: role ?? this.role,
       isActive: isActive ?? this.isActive,
+      emailVerified: emailVerified,
       lastLoginAt: lastLoginAt ?? this.lastLoginAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -67,6 +70,7 @@ class UserModel {
       'avatar_url': avatarUrl,
       'role': role,
       'is_active': isActive,
+      'email_verified': emailVerified,
       'last_login_at': lastLoginAt?.toIso8601String(),
       'created_at': createdAt?.toIso8601String(),
       'updated_at': updatedAt?.toIso8601String(),
@@ -84,9 +88,16 @@ class UserModel {
       avatarUrl: map['avatar_url'] as String?,
       role: map['role'] ?? '',
       isActive: map['is_active'] ?? true,
-      lastLoginAt: map['last_login_at'] != null ? DateTime.tryParse(map['last_login_at']) : null,
-      createdAt: map['created_at'] != null ? DateTime.tryParse(map['created_at']) : null,
-      updatedAt: map['updated_at'] != null ? DateTime.tryParse(map['updated_at']) : null,
+      emailVerified: map['email_verified'] ?? true,
+      lastLoginAt: map['last_login_at'] != null
+          ? DateTime.tryParse(map['last_login_at'])
+          : null,
+      createdAt: map['created_at'] != null
+          ? DateTime.tryParse(map['created_at'])
+          : null,
+      updatedAt: map['updated_at'] != null
+          ? DateTime.tryParse(map['updated_at'])
+          : null,
       token: map['token'] ?? '',
     );
   }

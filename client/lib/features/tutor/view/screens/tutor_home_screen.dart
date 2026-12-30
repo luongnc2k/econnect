@@ -168,7 +168,7 @@ class _TutorPaymentTabState extends ConsumerState<_TutorPaymentTab> {
           Text(
             strings.text(
               en: 'Enter a class code to view the creation fee, escrow amount, tutor payout, and current disputes.',
-              vi: 'Nhập mã lớp để xem phí tạo lớp, số tiền đang escrow, payout cho tutor và dispute hiện tại.',
+              vi: 'Nhập mã lớp để xem phí tạo lớp, học phí đang giữ, chi trả cho bạn và khiếu nại hiện tại.',
             ),
             style: TextStyle(color: cs.onSurfaceVariant, height: 1.45),
           ),
@@ -275,27 +275,27 @@ class _SummaryCard extends StatelessWidget {
               en: 'Minimum students reached',
               vi: 'Đã đủ học viên tối thiểu',
             ),
-            value: summary.minimumParticipantsReached
+            value: summary.currentParticipants >= summary.minParticipants
                 ? strings.text(en: 'Yes', vi: 'Có')
                 : strings.text(en: 'No', vi: 'Chưa'),
           ),
           _SummaryRow(
-            label: strings.text(
-              en: 'Tutor confirmation',
-              vi: 'Tutor xác nhận dạy',
-            ),
+            label: strings.text(en: 'Tutor confirmation', vi: 'Xác nhận dạy'),
             value: strings.genericStatusLabel(summary.tutorConfirmationStatus),
           ),
           _SummaryRow(
-            label: strings.text(en: 'Total escrow', vi: 'Tổng escrow'),
+            label: strings.text(
+              en: 'Total escrow',
+              vi: 'Học phí EConnect đang giữ',
+            ),
             value: '${summary.totalEscrowHeld} VND',
           ),
           _SummaryRow(
-            label: strings.text(en: 'Tutor payout', vi: 'Payout tutor'),
+            label: strings.text(en: 'Tutor payout', vi: 'Chi trả cho bạn'),
             value: strings.genericStatusLabel(summary.tutorPayoutStatus),
           ),
           _SummaryRow(
-            label: strings.text(en: 'Payout amount', vi: 'Số tiền payout'),
+            label: strings.text(en: 'Payout amount', vi: 'Số tiền chi trả'),
             value: '${summary.tutorPayoutAmount} VND',
           ),
           _SummaryRow(

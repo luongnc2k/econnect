@@ -57,6 +57,15 @@ class ClassDetailInfoGrid extends StatelessWidget {
           label: strings.text(en: 'Slots', vi: 'Số lượng'),
           value: strings.classSlotText(session.slotText) ?? session.slotText!,
         ),
+      if (session.minParticipants != null)
+        _InfoItem(
+          icon: Icons.how_to_reg_outlined,
+          label: strings.text(en: 'Minimum to run', vi: 'Tối thiểu để mở lớp'),
+          value: strings.text(
+            en: '${session.minParticipants} students',
+            vi: '${session.minParticipants} học viên',
+          ),
+        ),
       if (levelLabel.isNotEmpty)
         _InfoItem(
           icon: Icons.bar_chart_rounded,

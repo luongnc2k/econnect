@@ -76,6 +76,9 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-AUTH-05 | Người dùng đăng xuất; app xóa token và dữ liệu hồ sơ đã nạp. | P1 |
 | FR-AUTH-06 | Admin chỉ được tạo qua API riêng có khóa bí mật `x-admin-secret`, không qua màn đăng ký. | P1 |
 | FR-AUTH-07 | Sau đăng nhập, người dùng vào trang chủ theo vai trò (admin vào khu vực `/admin`). Thiếu tài khoản ngân hàng **không** chặn vào app. | P1 |
+| FR-AUTH-09 | Khi đã cấu hình gửi email (SMTP), tài khoản đăng ký bằng email phải nhập mã 6 số gửi qua email trước khi đăng nhập (server trả 428 nếu chưa xác minh). Tài khoản Google và tài khoản cũ coi như đã xác minh. | P1 |
+| FR-AUTH-10 | Quên mật khẩu: nhập email, nhận mã 6 số (hiệu lực 15 phút, tối đa 5 lần nhập sai, gửi lại sau 60 giây), đặt mật khẩu mới. Không tiết lộ email có tồn tại hay không. Chưa cấu hình email thì hướng dẫn gọi hotline. | P1 |
+| FR-AUTH-11 | Token của tài khoản đã xóa hoặc bị khóa bị từ chối ở mọi API (401). | P1 |
 | FR-AUTH-08 | Khi đăng ký (cả bằng Google), người dùng phải tick đồng ý Điều khoản sử dụng và Chính sách bảo mật; hai trang này phục vụ công khai tại `/legal/terms`, `/legal/privacy`. | P1 |
 
 ### 3.2 Hồ sơ và tài khoản ngân hàng (PROF)
@@ -122,7 +125,9 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-CLS-01 | Gia sư tạo lớp: chủ đề, tiêu đề (≤ 100 ký tự), mô tả, trình độ, địa điểm (từ danh sách), giờ bắt đầu/kết thúc, sĩ số tối thiểu/tối đa, giá, ảnh bìa, tài liệu (PDF, DOC, DOCX). | P1 |
 | FR-CLS-02 | Lớp chỉ được công bố sau khi gia sư trả phí tạo lớp qua payOS; trước đó lớp ở trạng thái nháp. | P1 |
 | FR-CLS-03 | Gia sư chưa có tài khoản ngân hàng nhận tiền thì không tạo được lớp; app hiện giải thích và nút thiết lập. | P1 |
-| FR-CLS-04 | Gia sư xác nhận sẽ dạy khi lớp đạt sĩ số tối thiểu. | P1 |
+| FR-CLS-04 | Gia sư xác nhận sẽ dạy khi lớp đạt sĩ số tối thiểu, từ thông báo hoặc trong màn chi tiết lớp. Nếu sĩ số tụt dưới tối thiểu (học viên hủy), lớp quay lại chờ đủ người và gia sư xác nhận lại. | P1 |
+| FR-CLS-07 | Giờ bắt đầu phải cách lúc tạo ít nhất `CANCEL_UNDERFILLED_CLASSES_HOURS` + 1 giờ (mặc định 5 giờ), để lớp không bị tự hủy ngay. Học phí mỗi học viên (giá ÷ sĩ số tối đa) tối thiểu 10.000đ. | P1 |
+| FR-CLS-08 | Học viên thấy sĩ số tối thiểu, số còn thiếu và mốc tự hủy trên thẻ lớp và chi tiết lớp; gia sư thấy cảnh báo này khi tạo lớp và trong chi tiết lớp. | P1 |
 | FR-CLS-05 | Gia sư hủy lớp trước giờ bắt đầu; học viên được hoàn học phí. | P1 |
 | FR-CLS-06 | Gia sư xem lịch dạy (lịch tuần/tháng), lớp của mình, tổng quan thanh toán theo mã lớp và thu nhập. | P1 |
 
@@ -156,7 +161,7 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-NOTI-01 | Hộp thư thông báo có phân trang con trỏ, lọc theo loại, nhóm theo ngày, đánh dấu đã đọc, xóa tất cả. | P1 |
 | FR-NOTI-02 | Số thông báo chưa đọc cập nhật gần thời gian thực qua WebSocket; app tự chuyển sang hỏi định kỳ khi mất kết nối. | P1 |
 | FR-NOTI-03 | Push FCM trên Android/iOS; app đăng ký và hủy token thiết bị khi đăng nhập/đăng xuất. | P2 |
-| FR-NOTI-04 | Các loại thông báo: đủ sĩ số tối thiểu, gia sư xác nhận dạy, sắp đến giờ học, lớp bị hủy, hoàn tiền, cập nhật chi trả, có khiếu nại mới, khiếu nại đã xử lý, lớp đang chờ có chỗ trống. | P1 |
+| FR-NOTI-04 | Các loại thông báo: đủ sĩ số tối thiểu, gia sư xác nhận dạy, sắp đến giờ học, lớp bị hủy, hoàn tiền, cập nhật chi trả, có khiếu nại mới, khiếu nại đã xử lý, lớp đang chờ có chỗ trống, học viên tự hủy, "Buổi học có diễn ra không?" (gửi học viên ngay sau giờ kết thúc, kèm lối vào khiếu nại). | P1 |
 
 ### 3.9 Vận hành (ADM)
 
@@ -192,6 +197,8 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | BR-17 | Mỗi booking chỉ được khiếu nại một lần: khiếu nại đang mở hoặc đã xử lý (kể cả bị từ chối) thì không mở lại được (409). Lý do ban đầu của học viên được giữ nguyên; ghi chú của admin lưu riêng. |
 | BR-18 | Học viên tự hủy được khi booking `confirmed`, đã thanh toán, học phí đang giữ, không có khiếu nại, lớp `scheduled` và còn ít nhất 12 giờ trước giờ học. Hoàn 100% học phí qua payOS; sau mốc 12 giờ chỉ hỗ trợ qua hotline. |
 | BR-19 | Không xóa được tài khoản khi: học viên còn booking chờ thanh toán, học phí đang giữ/tranh chấp hoặc khiếu nại mở; gia sư còn lớp `scheduled` hoặc lớp đã hoàn thành có học viên đang chờ chi trả (pending/processing/on_hold/failed). Admin không tự xóa trong app. |
+| BR-20 | Mỗi lệnh chi qua payOS (chi trả gia sư, hoàn học phí, hoàn phí tạo lớp) có mã tham chiếu xác định theo đối tượng và số lần payOS đã từ chối rõ ràng. Lệnh bị lỗi mạng/không rõ kết quả hoặc request bị rollback thì lần sau gửi lại đúng mã đó, nên payOS không chuyển tiền hai lần. Job xử lý và commit từng lớp. |
+| BR-21 | Số điện thoại (nếu người dùng đã nhập) chỉ hiện cho người cùng buổi học: học viên đã thanh toán thấy số gia sư, gia sư thấy số học viên của lớp mình; từ khi đăng ký đến 2 giờ sau giờ kết thúc. Tìm kiếm người dùng chỉ theo tên, không hiện tài khoản đã xóa và admin. |
 | BR-15 | Chỗ trống được giải phóng khi một booking đã thanh toán được hoàn tiền trước giờ học mà lớp vẫn `scheduled`; khi đó hệ thống báo danh sách chờ theo thứ tự đăng ký chờ. Học viên tự hủy (BR-18) cũng giải phóng chỗ theo quy tắc này. |
 
 ## 5. Yêu cầu phi chức năng

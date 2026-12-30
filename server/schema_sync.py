@@ -63,6 +63,7 @@ def _ensure_user_google_columns(engine: Engine) -> None:
         "users",
         {
             "google_sub": "VARCHAR(64)",
+            "email_verified": "BOOLEAN NOT NULL DEFAULT TRUE",
         },
     )
     inspector = inspect(engine)
@@ -202,6 +203,7 @@ def _ensure_class_payment_columns(engine: Engine) -> None:
             "tutor_confirmation_status": "TEXT NOT NULL DEFAULT 'waiting_minimum'",
             "tutor_confirmed_at": "TIMESTAMPTZ",
             "starting_soon_notified_at": "TIMESTAMPTZ",
+            "ended_check_notified_at": "TIMESTAMPTZ",
         },
     )
 
@@ -244,6 +246,8 @@ def _ensure_payment_columns(engine: Engine) -> None:
             "refunded_at": "TIMESTAMPTZ",
             "released_at": "TIMESTAMPTZ",
             "failure_reason": "TEXT",
+            "provider_reference_id": "TEXT",
+            "provider_outcome_unknown": "BOOLEAN NOT NULL DEFAULT FALSE",
         },
     )
 

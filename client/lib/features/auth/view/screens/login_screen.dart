@@ -13,6 +13,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+const loginForgotPasswordKey = Key('login-forgot-password');
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -54,6 +56,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           if (!mounted) return;
           _handledLoginRoute = false;
           showSnackBar(context, error.toString());
+          if (error is EmailNotVerifiedError) {
+            context.push(AppRoutes.verifyEmailFor(error.email, resend: true));
+          }
         },
         loading: () {},
       );
@@ -122,7 +127,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 requiredMessage: strings.requiredField(strings.password),
               ),
 
-              const SizedBox(height: 28),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  key: loginForgotPasswordKey,
+                  onPressed: () => context.push(
+                    AppRoutes.forgotPasswordFor(emailController.text.trim()),
+                  ),
+                  child: Text(
+                    strings.text(en: 'Forgot password?', vi: 'Quên mật khẩu?'),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
 
               AuthGradientButton(
                 buttonText: strings.signIn,
@@ -142,7 +160,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
               if (GoogleSignInButton.isSupported) ...[
                 const SizedBox(height: 14),
-                AuthOrDivider(label: strings.text(en: 'or', vi: 'hoặc')),
+                AuthOrDivider(
+                  label: strings.text(en: 'or', vi: 'hoặc'),
+                ),
                 const SizedBox(height: 14),
                 GoogleSignInButton(
                   label: strings.googleSignIn,
@@ -165,7 +185,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   text: TextSpan(
                     text: strings.dontHaveAccount,
                     style: TextStyle(
-                      fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                      fontFamily: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.fontFamily,
                       fontSize: 15,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

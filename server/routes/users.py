@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -8,6 +7,10 @@ from models.user import User
 from pydantic_schemas.user_search import PublicUserSearchResult
 
 router = APIRouter()
+
+
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _public_search_subtitle(user: User) -> str:
@@ -20,7 +23,7 @@ def _public_search_subtitle(user: User) -> str:
 
 @router.get("/search", response_model=list[PublicUserSearchResult])
 def search_users(
-    q: str = Query(min_length=1, description="Search by full name or phone"),
+    q: str = Query(min_length=1, description="Search by full name"),
     user_dict: dict = Depends(auth_middleware),
     db: Session = Depends(get_db),
 ):
@@ -31,12 +34,9 @@ def search_users(
     rows = (
         db.query(User)
         .filter(User.id != user_dict["uid"])
-        .filter(
-            or_(
-                User.full_name.ilike(f"%{keyword}%"),
-                User.phone.ilike(f"%{keyword}%"),
-            )
-        )
+        # Khong tim theo so dien thoai (lo SĐT nguoi dung), khong hien tai khoan da xoa/admin.
+        .filter(User.is_active.is_(True), User.role.in_(["student", "teacher"]))
+        .filter(User.full_name.ilike(f"%{_escape_like(keyword)}%", escape="\\"))
         .order_by(User.full_name.asc())
         .limit(20)
         .all()

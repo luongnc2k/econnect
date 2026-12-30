@@ -1,8 +1,12 @@
 import os
 from typing import Optional
 
-from fastapi import HTTPException, Header
+from fastapi import Depends, HTTPException, Header
 import jwt
+from sqlalchemy.orm import Session
+
+from database import get_db
+from models.user import User
 
 JWT_SECRET = os.getenv("JWT_SECRET", "dev_jwt_secret_change_me_please_32bytes")
 LEGACY_JWT_SECRET = "password_key"
@@ -55,15 +59,31 @@ def _build_auth_context(token: str) -> dict:
     return {"uid": uid, "token": token, "claims": verified_token}
 
 
+def is_active_user(db: Session, user_id: str) -> bool:
+    row = db.query(User.is_active).filter(User.id == user_id).first()
+    return bool(row and row[0])
+
+
+def _require_active_user(db: Session, auth_context: dict) -> dict:
+    # Token van con han nhung tai khoan da xoa/khoa thi khong dung duoc nua.
+    if not is_active_user(db, auth_context["uid"]):
+        raise HTTPException(
+            status_code=401,
+            detail="Tai khoan khong con hoat dong, vui long dang nhap lai",
+        )
+    return auth_context
+
+
 def auth_middleware(
     x_auth_token: Optional[str] = Header(default=None),
     authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
 ):
     token = _extract_token(x_auth_token=x_auth_token, authorization=authorization)
     if not token:
         raise HTTPException(status_code=401, detail="No auth token, access denied!")
 
-    return _build_auth_context(token)
+    return _require_active_user(db, _build_auth_context(token))
 
 
 def build_auth_context_from_token(token: str) -> dict:
@@ -73,8 +93,9 @@ def build_auth_context_from_token(token: str) -> dict:
 def optional_auth_middleware(
     x_auth_token: Optional[str] = Header(default=None),
     authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
 ):
     token = _extract_token(x_auth_token=x_auth_token, authorization=authorization)
     if not token:
         return None
-    return _build_auth_context(token)
+    return _require_active_user(db, _build_auth_context(token))

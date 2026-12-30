@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Numeric, TEXT, ForeignKey
+from sqlalchemy import Boolean, Column, DateTime, Numeric, TEXT, ForeignKey, false
 from sqlalchemy.sql import func
 
 from models.base import Base
@@ -23,6 +23,10 @@ class Payment(Base):
     status = Column(TEXT, default="pending", nullable=False)  # pending | processing | paid | refunded | failed | released | disputed | cancelled
     transaction_ref = Column(TEXT, unique=True, nullable=False)
     provider_order_id = Column(TEXT, nullable=True)
+    # Ma gui payOS (reference_id + idempotency key) cua lenh chi; xem _payout_reference_id.
+    provider_reference_id = Column(TEXT, nullable=True)
+    # Loi mang/5xx khi tao lenh chi: khong biet payOS da nhan lenh hay chua.
+    provider_outcome_unknown = Column(Boolean, default=False, server_default=false(), nullable=False)
     provider_payload = Column(TEXT, nullable=True)
     redirect_url = Column(TEXT, nullable=True)
     paid_at = Column(DateTime(timezone=True), nullable=True)

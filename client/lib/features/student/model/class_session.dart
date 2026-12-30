@@ -39,6 +39,16 @@ class ClassSession {
   /// Si so dang ky va toi da (null voi du lieu cu/mock).
   final int? currentParticipants;
   final int? maxParticipants;
+
+  /// Si so toi thieu de lop dien ra; chua du truoc [underfilledCancelAt] thi lop tu huy.
+  final int? minParticipants;
+  final DateTime? underfilledCancelAt;
+
+  /// SĐT gia su, chi co khi hoc vien da dang ky (trong cua so lien lac).
+  final String? teacherPhone;
+
+  /// waiting_minimum | pending | confirmed
+  final String? tutorConfirmationStatus;
   final int? tuitionAmount;
   final String? district;
   final String? level;
@@ -81,6 +91,10 @@ class ClassSession {
     this.extraEnrolled,
     this.currentParticipants,
     this.maxParticipants,
+    this.minParticipants,
+    this.underfilledCancelAt,
+    this.teacherPhone,
+    this.tutorConfirmationStatus,
     this.tuitionAmount,
     this.district,
     this.level,
@@ -94,6 +108,14 @@ class ClassSession {
     final current = currentParticipants;
     final max = maxParticipants;
     return current != null && max != null && max > 0 && current >= max;
+  }
+
+  /// So hoc vien con thieu de du toi thieu (0 khi da du hoac thieu du lieu).
+  int get studentsNeededForMinimum {
+    final current = currentParticipants;
+    final min = minParticipants;
+    if (current == null || min == null) return 0;
+    return (min - current).clamp(0, min);
   }
 
   int? get seatsLeft {
@@ -192,6 +214,10 @@ class ClassSession {
       extraEnrolled: extraEnrolled,
       currentParticipants: currentParticipants,
       maxParticipants: maxParticipants,
+      minParticipants: minParticipants,
+      underfilledCancelAt: underfilledCancelAt,
+      teacherPhone: teacherPhone,
+      tutorConfirmationStatus: tutorConfirmationStatus,
       tuitionAmount: tuitionAmount,
       district: district,
       level: level,
@@ -237,6 +263,10 @@ class ClassSession {
       extraEnrolled: extraEnrolled,
       currentParticipants: currentParticipants,
       maxParticipants: maxParticipants,
+      minParticipants: minParticipants,
+      underfilledCancelAt: underfilledCancelAt,
+      teacherPhone: teacherPhone,
+      tutorConfirmationStatus: tutorConfirmationStatus,
       tuitionAmount: tuitionAmount,
       district: district,
       level: level,

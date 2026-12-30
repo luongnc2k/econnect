@@ -1,6 +1,8 @@
 import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/features/admin/view/screens/admin_home_screen.dart';
+import 'package:client/features/auth/view/screens/forgot_password_screen.dart';
 import 'package:client/features/auth/view/screens/login_screen.dart';
+import 'package:client/features/auth/view/screens/verify_email_screen.dart';
 import 'package:client/features/notifications/view/screens/notifications_screen.dart';
 import 'package:client/features/auth/view/screens/signup_screen.dart';
 import 'package:client/features/payments/view/screens/payment_return_screen.dart';
@@ -25,6 +27,18 @@ import 'package:go_router/go_router.dart';
 abstract class AppRoutes {
   static const login = '/login';
   static const signup = '/signup';
+  static const forgotPassword = '/forgot-password';
+  static const verifyEmail = '/verify-email';
+
+  static String forgotPasswordFor(String email) => Uri(
+    path: forgotPassword,
+    queryParameters: email.isEmpty ? null : {'email': email},
+  ).toString();
+
+  static String verifyEmailFor(String email, {bool resend = false}) => Uri(
+    path: verifyEmail,
+    queryParameters: {'email': email, if (resend) 'resend': '1'},
+  ).toString();
   static const notifications = '/notifications';
   static const paymentReturn = '/payment-return';
 
@@ -93,9 +107,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final loggedIn = currentUser != null;
       final path = state.uri.path;
       final onAuth = path == AppRoutes.login || path == AppRoutes.signup;
+      // Quen mat khau / xac minh email: chi khi chua dang nhap.
+      final onAccountRecovery =
+          path == AppRoutes.forgotPassword || path == AppRoutes.verifyEmail;
       final onPaymentReturn = path == AppRoutes.paymentReturn;
 
-      if (!loggedIn && !onAuth && !onPaymentReturn) return AppRoutes.login;
+      if (!loggedIn && !onAuth && !onPaymentReturn && !onAccountRecovery) {
+        return AppRoutes.login;
+      }
 
       if (loggedIn) {
         final isTeacher = currentUser.role == 'teacher';
@@ -103,7 +122,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         final hasTeacherBankAccount =
             profile is TeacherMyProfileModel && profile.hasPayoutBankAccount;
 
-        if (onAuth) {
+        if (onAuth || onAccountRecovery) {
           return AppRoutes.homeForRole(currentUser.role);
         }
         if (onPaymentReturn) {
@@ -146,6 +165,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.signup,
         builder: (context, state) => const SignupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (context, state) => ForgotPasswordScreen(
+          initialEmail: state.uri.queryParameters['email'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyEmail,
+        builder: (context, state) => VerifyEmailScreen(
+          email: state.uri.queryParameters['email'] ?? '',
+          resendOnOpen: state.uri.queryParameters['resend'] == '1',
+        ),
       ),
       GoRoute(
         path: AppRoutes.adminHome,

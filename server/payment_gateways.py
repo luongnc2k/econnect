@@ -71,7 +71,10 @@ class ProviderPayoutDestinationVerificationResult:
 
 
 class PaymentGatewayError(Exception):
-    pass
+    def __init__(self, message: str = "", *, outcome_unknown: bool = False):
+        super().__init__(message)
+        # True: loi mang/timeout/5xx khi tao lenh chi, payOS co the da nhan lenh.
+        self.outcome_unknown = outcome_unknown
 
 
 def _env(name: str, default: Optional[str] = None) -> Optional[str]:
@@ -706,9 +709,48 @@ def _create_payos_payout(
                     idempotency_key=reference_id,
                 )
     except Exception as exc:
-        raise PaymentGatewayError(f"Khong tao duoc payout payOS: {exc}") from exc
+        if _is_definitive_payos_rejection(exc):
+            raise PaymentGatewayError(f"payOS tu choi lenh chi: {exc}") from exc
+        # Khong ro payOS da nhan lenh chua: tra cuu theo reference_id truoc khi bao loi.
+        existing = _find_payos_payout_by_reference(reference_id)
+        if existing is not None:
+            return _map_payos_payout(existing)
+        raise PaymentGatewayError(
+            f"Khong ro payOS da nhan lenh chi hay chua: {exc}",
+            outcome_unknown=True,
+        ) from exc
 
     return _map_payos_payout(payout)
+
+
+def _is_definitive_payos_rejection(exc: Exception) -> bool:
+    """payOS tra loi 4xx: lenh chac chan khong duoc tao."""
+    try:
+        from payos import APIError
+    except ImportError:
+        return False
+    status_code = getattr(exc, "status_code", None) if isinstance(exc, APIError) else None
+    return status_code is not None and 400 <= status_code < 500
+
+
+def _find_payos_payout_by_reference(reference_id: str) -> Any:
+    try:
+        from payos.types import GetPayoutListParams
+    except ImportError:
+        return None
+    try:
+        with _payos_payout_network_preferences():
+            with _build_payos_payout_client() as client:
+                page = client.payouts.list(
+                    GetPayoutListParams(reference_id=reference_id, limit=1)
+                )
+                items = list(page.data)
+    except Exception:
+        return None
+    for item in items:
+        if getattr(item, "reference_id", None) == reference_id:
+            return item
+    return None
 
 
 def _fetch_payos_payout_status(provider_order_id: str) -> ProviderPayoutResult:

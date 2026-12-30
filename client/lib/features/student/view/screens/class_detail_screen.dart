@@ -24,6 +24,7 @@ import 'package:client/features/student/repositories/student_remote_repository.d
 import 'package:client/features/student/view/widgets/class_complaint_card.dart';
 import 'package:client/features/student/view/widgets/class_detail_enrolled_avatars.dart';
 import 'package:client/features/student/view/widgets/class_detail_info_grid.dart';
+import 'package:client/features/student/view/widgets/class_minimum_notice.dart';
 import 'package:client/features/student/view/widgets/class_detail_teacher_card.dart';
 import 'package:client/features/student/view/widgets/class_list_items.dart';
 import 'package:client/features/student/viewmodel/class_data_version.dart';
@@ -1272,6 +1273,23 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
                     ],
                     const SizedBox(height: 16),
                     ClassDetailInfoGrid(session: session),
+                    if (session.displayStatus == 'OPEN' &&
+                        session.minParticipants != null) ...[
+                      const SizedBox(height: 12),
+                      ClassMinimumNotice(session: session),
+                    ],
+                    if (session.teacherPhone != null) ...[
+                      const SizedBox(height: 12),
+                      ContactPhoneCard(
+                        key: classDetailTeacherPhoneKey,
+                        title: strings.text(
+                          en: 'Contact the tutor',
+                          vi: 'Liên hệ gia sư',
+                        ),
+                        name: session.teacherName,
+                        phone: session.teacherPhone!,
+                      ),
+                    ],
                     if (session.hasLearningMaterial) ...[
                       const SizedBox(height: 12),
                       LearningMaterialCard(

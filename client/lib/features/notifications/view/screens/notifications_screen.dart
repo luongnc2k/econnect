@@ -38,7 +38,7 @@ class NotificationsScreen extends ConsumerWidget {
     _NotificationOption(
       NotificationFilterKeys.tutorConfirmed,
       'Tutor confirmed',
-      'Tutor xác nhận',
+      'Gia sư xác nhận',
       Icons.verified_rounded,
     ),
     _NotificationOption(
@@ -62,7 +62,7 @@ class NotificationsScreen extends ConsumerWidget {
     _NotificationOption(
       NotificationFilterKeys.payoutUpdated,
       'Payout',
-      'Payout',
+      'Chi trả',
       Icons.payments_rounded,
     ),
     _NotificationOption(
@@ -269,7 +269,7 @@ class NotificationsScreen extends ConsumerWidget {
       case NotificationFilterKeys.minimumReached:
         return strings.text(en: 'Minimum reached', vi: 'Đủ tối thiểu');
       case NotificationFilterKeys.tutorConfirmed:
-        return strings.text(en: 'Tutor confirmed', vi: 'Tutor xác nhận');
+        return strings.text(en: 'Tutor confirmed', vi: 'Gia sư xác nhận');
       case NotificationFilterKeys.classStartingSoon:
         return strings.text(en: 'Starting soon', vi: 'Sắp diễn ra');
       case NotificationFilterKeys.classCancelled:
@@ -279,12 +279,14 @@ class NotificationsScreen extends ConsumerWidget {
             ? strings.text(en: 'Creation fee refund', vi: 'Hoàn phí tạo lớp')
             : strings.text(en: 'Refund', vi: 'Hoàn tiền');
       case NotificationFilterKeys.payoutUpdated:
-        return 'Payout';
+        return strings.text(en: 'Payout', vi: 'Chi trả');
       case NotificationFilterKeys.disputeOpened:
       case NotificationFilterKeys.disputeResolved:
         return strings.text(en: 'Dispute', vi: 'Khiếu nại');
       case NotificationFilterKeys.bookingCancelled:
         return strings.text(en: 'Cancellation', vi: 'Hủy đăng ký');
+      case NotificationFilterKeys.classEndedCheck:
+        return strings.text(en: 'After class', vi: 'Sau buổi học');
       default:
         return notification.type;
     }
@@ -351,15 +353,15 @@ class NotificationsScreen extends ConsumerWidget {
       ),
       NotificationFilterKeys.tutorConfirmed => strings.text(
         en: 'The tutor confirmed teaching class $classSegment. The class will take place as planned.',
-        vi: 'Tutor đã xác nhận dạy lớp $classSegment. Buổi học sẽ được diễn ra như kế hoạch.',
+        vi: 'Gia sư đã xác nhận dạy lớp $classSegment. Buổi học sẽ được diễn ra như kế hoạch.',
       ),
       NotificationFilterKeys.classStartingSoon => strings.text(
         en: 'Class $classSegment will start in about 1 hour. Please get ready.',
         vi: 'Lớp $classSegment sắp bắt đầu trong khoảng 1 giờ nữa. Hãy chuẩn bị cho buổi học.',
       ),
       NotificationFilterKeys.classCancelled => strings.text(
-        en: 'Class $classSegment was cancelled.${reason == null || reason.isEmpty ? '' : ' Reason: $reason.'}',
-        vi: 'Lớp $classSegment đã bị hủy.${reason == null || reason.isEmpty ? '' : ' Lý do: $reason.'}',
+        en: 'Class $classSegment was cancelled.${reason == null || reason.isEmpty ? '' : ' Reason: $reason.'}${notification.data['recipient_role'] == 'student' ? ' Your tuition is refunded 100% to your registered bank account.' : ''}',
+        vi: 'Lớp $classSegment đã bị hủy.${reason == null || reason.isEmpty ? '' : ' Lý do: $reason.'}${notification.data['recipient_role'] == 'student' ? ' Học phí của bạn được hoàn 100% về tài khoản ngân hàng đã đăng ký.' : ''}',
       ),
       NotificationFilterKeys.refundIssued =>
         notification.refundScope == 'class_creation_fee'
@@ -373,7 +375,7 @@ class NotificationsScreen extends ConsumerWidget {
               ),
       NotificationFilterKeys.payoutUpdated => strings.text(
         en: 'Payout status for class $classSegment has been updated${amount.isEmpty ? '' : ' with amount $amount'}.',
-        vi: 'Trạng thái payout của lớp $classSegment đã được cập nhật${amount.isEmpty ? '' : ' với số tiền $amount'}.',
+        vi: 'Trạng thái chi trả của lớp $classSegment đã được cập nhật${amount.isEmpty ? '' : ' với số tiền $amount'}.',
       ),
       NotificationFilterKeys.disputeResolved => strings.text(
         en: 'The dispute for class $classSegment has been resolved.',
@@ -685,7 +687,14 @@ class NotificationsScreen extends ConsumerWidget {
                           (user?.role == 'student' ||
                               user?.role == 'teacher') &&
                           (notification.classCode?.isNotEmpty ?? false),
-                      openClassLabel: user?.role == 'teacher'
+                      openClassLabel:
+                          notification.type ==
+                              NotificationFilterKeys.classEndedCheck
+                          ? strings.text(
+                              en: 'Open class / report a problem',
+                              vi: 'Mở lớp / gửi khiếu nại',
+                            )
+                          : user?.role == 'teacher'
                           ? strings.text(
                               en: 'Open class details',
                               vi: 'Mở chi tiết lớp',
@@ -1143,6 +1152,8 @@ class _NotificationCard extends StatelessWidget {
           Icons.event_busy_rounded,
           Pallete.warning,
         );
+      case NotificationFilterKeys.classEndedCheck:
+        return _NotificationVisualStyle(Icons.fact_check_outlined, cs.primary);
       case NotificationFilterKeys.disputeOpened:
         return _NotificationVisualStyle(
           Icons.report_gmailerrorred_rounded,

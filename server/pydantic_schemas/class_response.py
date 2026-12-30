@@ -47,8 +47,12 @@ class ClassResponse(BaseModel):
     seats_left: int = 0
     is_full: bool = False
     location_district: Optional[str] = None
+    # Moc tu huy neu chua du hoc vien toi thieu
+    underfilled_cancel_at: Optional[datetime] = None
     # Theo nguoi dang goi API (hoc vien)
     is_registered: bool = False
+    # Chi co khi hoc vien da dang ky, trong cua so lien lac
+    teacher_phone: Optional[str] = None
     in_waitlist: bool = False
     waitlist_count: int = 0
 
@@ -78,6 +82,8 @@ class EnrolledStudentBrief(BaseModel):
     avatar_url: Optional[str] = None
     status: str
     booked_at: datetime
+    # Chi gia su cua lop thay, trong cua so lien lac
+    phone: Optional[str] = None
 
 
 class ClassDetailResponse(ClassResponse):

@@ -2,7 +2,10 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+# Hoc phi moi hoc vien toi thieu (payOS tu choi so tien qua nho; duoi muc nay khong thuc te).
+MIN_TUITION_PER_STUDENT = Decimal("10000")
 
 
 class ClassCreate(BaseModel):
@@ -48,6 +51,14 @@ class ClassCreate(BaseModel):
         if v < 0:
             raise ValueError("price khong duoc am")
         return v
+
+    @model_validator(mode="after")
+    def tuition_not_too_small(self) -> "ClassCreate":
+        if self.max_participants and self.price / Decimal(self.max_participants) < MIN_TUITION_PER_STUDENT:
+            raise ValueError(
+                "Hoc phi moi hoc vien (tong hoc phi / si so toi da) phai tu 10.000d tro len"
+            )
+        return self
 
     @field_validator("start_time")
     @classmethod

@@ -24,6 +24,10 @@ NOTIFICATION_TYPE_DISPUTE_RESOLVED = "dispute_resolved"
 NOTIFICATION_TYPE_DISPUTE_OPENED = "dispute_opened"
 NOTIFICATION_TYPE_SEAT_AVAILABLE = "class_seat_available"
 NOTIFICATION_TYPE_BOOKING_CANCELLED = "booking_cancelled"
+NOTIFICATION_TYPE_CLASS_ENDED_CHECK = "class_ended_check"
+
+# Hoc vien khieu nai duoc den 2 gio sau gio ket thuc (BR-08).
+CLASS_ENDED_CHECK_WINDOW = timedelta(hours=2)
 
 
 def _now() -> datetime:
@@ -218,6 +222,54 @@ def dispatch_due_class_starting_soon_notifications(
     return notified
 
 
+def dispatch_class_ended_check_notifications(
+    db: Session,
+    *,
+    now: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Sau gio ket thuc: hoi hoc vien buoi hoc co dien ra khong (con han khieu nai)."""
+    current_time = now or _now()
+    ended_classes = (
+        db.query(Class)
+        .filter(
+            Class.status.in_(["scheduled", "completed"]),
+            Class.end_time <= current_time,
+            Class.end_time > current_time - CLASS_ENDED_CHECK_WINDOW,
+            Class.ended_check_notified_at.is_(None),
+        )
+        .order_by(Class.end_time.asc())
+        .with_for_update(skip_locked=True)
+        .all()
+    )
+
+    notified: list[dict[str, Any]] = []
+    for cls in ended_classes:
+        student_user_ids = _active_student_user_ids(db, cls.id)
+        complaint_deadline = cls.end_time + CLASS_ENDED_CHECK_WINDOW
+        for student_user_id in student_user_ids:
+            data = _class_notification_data(cls)
+            data.update(
+                {
+                    "recipient_role": "student",
+                    "complaint_deadline": complaint_deadline.isoformat(),
+                }
+            )
+            create_notification(
+                db,
+                user_id=student_user_id,
+                notification_type=NOTIFICATION_TYPE_CLASS_ENDED_CHECK,
+                title="Buổi học có diễn ra không?",
+                body=(
+                    f"Buổi '{cls.title}' vừa kết thúc. Nếu gia sư không đến hoặc buổi học có vấn đề, "
+                    "hãy gửi khiếu nại trong vòng 2 giờ, trước khi học phí được chuyển cho gia sư."
+                ),
+                data=data,
+            )
+        cls.ended_check_notified_at = current_time
+        notified.append({"class_id": cls.id, "student_count": len(student_user_ids)})
+    return notified
+
+
 def notify_class_cancelled(
     db: Session,
     *,
@@ -249,16 +301,18 @@ def notify_class_cancelled(
             data=teacher_data,
         )
 
+    student_title = "Gia sư đã hủy buổi học" if cancelled_by == "teacher" else "Lớp học đã bị hủy"
     for student_user_id in student_user_ids:
         student_data = {**base_data, "recipient_role": "student"}
         create_notification(
             db,
             user_id=student_user_id,
             notification_type=NOTIFICATION_TYPE_CLASS_CANCELLED,
-            title="Lớp học đã bị hủy",
+            title=student_title,
             body=(
                 f"Lớp '{cls.title}' đã bị hủy. "
-                f"Lý do: {reason}."
+                f"Lý do: {reason}. "
+                "Học phí của bạn được hoàn 100% về tài khoản ngân hàng đã đăng ký."
             ),
             data=student_data,
         )

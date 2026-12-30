@@ -47,6 +47,8 @@ Lý do chọn cấu hình tiết kiệm và cách nâng lên khi tải tăng: xe
 | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Kênh thanh toán trên payOS |
 | `PAYOS_PAYOUT_CLIENT_ID`, `PAYOS_PAYOUT_API_KEY`, `PAYOS_PAYOUT_CHECKSUM_KEY` | Kênh chi (payout) trên payOS |
 
+| `SMTP_USERNAME`, `SMTP_PASSWORD` (chưa tạo) | Gmail riêng của EConnect + App Password, cho mã xác minh email và quên mật khẩu |
+
 Chỉ hai Owner và `econnect-server` đọc được giá trị secret. `PAYOS_PAYOUT_PARTNER_CODE` không dùng: đây là mã đối tác tích hợp của payOS, chỉ cần khi EConnect là đối tác phần mềm của payOS.
 
 **Đổi giá trị một secret:** thêm version mới, rồi deploy lại (workflow luôn lấy `:latest`):
@@ -56,6 +58,22 @@ printf %s "GIA_TRI_MOI" | gcloud secrets versions add TEN_SECRET --data-file=- -
 ```
 
 Nếu đổi `JOB_SECRET`, cập nhật luôn header của 4 job Scheduler (`gcloud scheduler jobs update http ... --update-headers=x-job-secret=...`).
+
+### Bật gửi email (Gmail SMTP)
+
+Chưa có `SMTP_*` thì server không bắt xác minh email và "Quên mật khẩu" báo gọi hotline. Để bật:
+
+1. Tạo một Gmail riêng cho EConnect, bật Xác minh 2 bước, vào <https://myaccount.google.com/apppasswords> tạo App Password (16 ký tự).
+2. Tạo secret và cho service account của Cloud Run đọc (`gcloud run services describe econnect-server --region asia-southeast1 --format="value(spec.template.spec.serviceAccountName)"` để lấy tên):
+   ```bash
+   printf %s "ten.gmail@gmail.com" | gcloud secrets create SMTP_USERNAME --data-file=- --project econnect-vht
+   printf %s "APP_PASSWORD_16_KY_TU" | gcloud secrets create SMTP_PASSWORD --data-file=- --project econnect-vht
+   gcloud secrets add-iam-policy-binding SMTP_USERNAME --member=serviceAccount:<SA> --role=roles/secretmanager.secretAccessor --project econnect-vht
+   gcloud secrets add-iam-policy-binding SMTP_PASSWORD --member=serviceAccount:<SA> --role=roles/secretmanager.secretAccessor --project econnect-vht
+   ```
+3. Thêm `SMTP_USERNAME=SMTP_USERNAME:latest,SMTP_PASSWORD=SMTP_PASSWORD:latest` vào `--update-secrets` trong `deploy-server.yml` rồi deploy. Không thêm trước khi secret tồn tại, nếu không deploy lỗi.
+
+Biến tùy chọn: `SMTP_HOST` (mặc định `smtp.gmail.com`), `SMTP_PORT` (587), `SMTP_FROM` (mặc định `EConnect <SMTP_USERNAME>`). Gmail cá nhân gửi được khoảng 500 email/ngày.
 
 ## Deploy
 

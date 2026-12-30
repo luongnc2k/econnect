@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, DateTime, LargeBinary, TEXT, VARCHAR
+from sqlalchemy import Boolean, Column, DateTime, LargeBinary, TEXT, VARCHAR, true
 from sqlalchemy.sql import func
 
 from models.base import Base
@@ -16,6 +16,8 @@ class User(Base):
     avatar_url = Column(TEXT, nullable=True)
     role = Column(VARCHAR(20), nullable=False)  # 'student' | 'teacher' | 'admin'
     is_active = Column(Boolean, default=True, nullable=False)
+    # Tai khoan cu va tai khoan Google: da xac minh. Dang ky bang email: xac minh qua ma.
+    email_verified = Column(Boolean, default=True, server_default=true(), nullable=False)
     last_login_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

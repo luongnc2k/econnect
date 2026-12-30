@@ -53,6 +53,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           // When Google sign-up returns a token, the router redirects itself.
           if (data.token.isNotEmpty) return;
           showSnackBar(context, strings.accountCreated);
+          if (!data.emailVerified) {
+            context.go(AppRoutes.verifyEmailFor(data.email));
+            return;
+          }
           context.go(AppRoutes.login);
         },
         error: (error, st) {

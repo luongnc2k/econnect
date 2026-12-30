@@ -12,7 +12,7 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from database import SessionLocal, get_db
-from middleware.auth_middleware import auth_middleware, build_auth_context_from_token
+from middleware.auth_middleware import auth_middleware, build_auth_context_from_token, is_active_user
 from models.class_ import Class
 from models.notification import Notification
 from models.push_device_token import PushDeviceToken
@@ -383,7 +383,7 @@ async def notifications_websocket(websocket: WebSocket):
 def _user_exists(user_id: str) -> bool:
     db = SessionLocal()
     try:
-        return db.query(User.id).filter(User.id == user_id).first() is not None
+        return is_active_user(db, user_id)
     finally:
         db.close()
 

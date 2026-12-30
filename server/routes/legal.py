@@ -65,7 +65,8 @@ Khi tạo tài khoản hoặc sử dụng ứng dụng, bạn đồng ý với c
 <h2>2. Lớp học và thanh toán</h2>
 <ul>
 <li>Gia sư trả phí tạo lớp bằng 10% giá buổi học. Phí tạo lớp không hoàn lại khi gia sư tự hủy lớp.</li>
-<li>Học phí mỗi học viên bằng giá buổi học chia cho sĩ số tối đa. Thanh toán qua payOS.</li>
+<li>Học phí mỗi học viên bằng giá buổi học chia cho sĩ số tối đa, tối thiểu 10.000đ. Thanh toán qua payOS.</li>
+<li>Mỗi lớp có sĩ số tối thiểu do gia sư đặt. Lớp chưa đủ sĩ số tối thiểu khi còn 4 giờ trước giờ học sẽ tự hủy; học viên được hoàn 100% học phí, gia sư được hoàn phí tạo lớp nếu không còn học viên nào.</li>
 <li>EConnect giữ học phí đến khi buổi học kết thúc ít nhất 2 giờ và không có khiếu nại đang mở, sau đó chuyển cho gia sư.</li>
 <li>Chỗ trong lớp thuộc về thanh toán được xác nhận trước. Nếu lớp đã đủ khi thanh toán của bạn được xác nhận, học phí được hoàn đầy đủ.</li>
 </ul>
@@ -73,7 +74,7 @@ Khi tạo tài khoản hoặc sử dụng ứng dụng, bạn đồng ý với c
 <h2>3. Hủy lớp và hoàn tiền</h2>
 <ul>
 <li>Học viên tự hủy đăng ký trong ứng dụng trước giờ học ít nhất 12 giờ thì được hoàn 100% học phí. Sau mốc này, vui lòng gọi hotline.</li>
-<li>Gia sư hủy lớp, hoặc lớp bị hệ thống hủy do không đủ sĩ số tối thiểu: học viên được hoàn 100% học phí.</li>
+<li>Gia sư hủy lớp, hoặc lớp bị hệ thống hủy do không đủ sĩ số tối thiểu: học viên được hoàn 100% học phí và nhận thông báo. Gia sư tự hủy lớp thì không được hoàn phí tạo lớp.</li>
 <li>Tiền hoàn được chuyển về tài khoản ngân hàng học viên đã khai báo. Thời gian nhận tiền phụ thuộc ngân hàng.</li>
 </ul>
 
@@ -116,7 +117,7 @@ def privacy_policy():
 <h2>2. Mục đích sử dụng</h2>
 <ul>
 <li>Vận hành tài khoản, hiển thị lớp học, xử lý thanh toán, chi trả, hoàn tiền và khiếu nại.</li>
-<li>Gửi thông báo về lớp học và giao dịch.</li>
+<li>Gửi thông báo về lớp học và giao dịch; gửi mã xác minh email và mã đặt lại mật khẩu qua email.</li>
 <li>Phòng chống gian lận và đáp ứng nghĩa vụ kế toán, pháp luật.</li>
 </ul>
 
@@ -124,7 +125,8 @@ def privacy_policy():
 <ul>
 <li><b>payOS</b> (cổng thanh toán): thông tin giao dịch và tài khoản ngân hàng nhận tiền.</li>
 <li><b>Google Cloud</b>: lưu trữ dữ liệu và tệp; <b>Firebase Cloud Messaging</b>: gửi thông báo đẩy; <b>Google Sign-In</b> khi bạn chọn đăng nhập bằng Google.</li>
-<li>Người dùng khác chỉ thấy tên, ảnh đại diện và hồ sơ công khai; không thấy email, số điện thoại hay thông tin ngân hàng của bạn.</li>
+<li>Người dùng khác chỉ thấy tên, ảnh đại diện và hồ sơ công khai; không thấy email hay thông tin ngân hàng của bạn.</li>
+<li><b>Số điện thoại</b> (nếu bạn đã nhập) chỉ hiện cho người cùng buổi học để liên lạc khi cần: học viên đã thanh toán thấy số của gia sư, gia sư thấy số của học viên trong lớp. Số chỉ hiện từ khi đăng ký đến 2 giờ sau giờ kết thúc buổi học. Muốn ẩn, hãy xóa số điện thoại trong Hồ sơ.</li>
 <li>EConnect không bán dữ liệu cá nhân.</li>
 </ul>
 

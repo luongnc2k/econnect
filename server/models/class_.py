@@ -48,5 +48,7 @@ class Class(Base):
     tutor_confirmation_status = Column(TEXT, default="waiting_minimum", nullable=False)  # waiting_minimum | pending | confirmed
     tutor_confirmed_at = Column(DateTime(timezone=True), nullable=True)
     starting_soon_notified_at = Column(DateTime(timezone=True), nullable=True)
+    # Da hoi hoc vien "Buoi hoc co dien ra khong?" sau gio ket thuc.
+    ended_check_notified_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

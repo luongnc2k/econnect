@@ -6,6 +6,8 @@ import 'package:client/core/widgets/learning_material_card.dart';
 import 'package:client/features/payments/repositories/payments_remote_repository.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/view/widgets/class_list_items.dart';
+import 'package:client/features/student/view/widgets/class_minimum_notice.dart';
+import 'package:client/features/notifications/repositories/notifications_remote_repository.dart';
 import 'package:client/features/tutor/model/enrolled_student.dart';
 import 'package:client/features/tutor/repositories/tutor_remote_repository.dart';
 import 'package:client/features/tutor/viewmodel/tutor_class_detail_viewmodel.dart';
@@ -14,6 +16,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart' show Left, Right;
+import 'package:url_launcher/url_launcher.dart';
+
+const tutorConfirmTeachingKey = Key('tutor-confirm-teaching');
 
 class TutorClassDetailScreen extends ConsumerStatefulWidget {
   final ClassSession session;
@@ -92,6 +97,27 @@ class _TutorClassDetailScreenState
           _statusLabel = refreshedSession.statusText;
           _isCancelled = _isCancelledStatus(_statusLabel);
         });
+    }
+  }
+
+  bool _confirmingTeaching = false;
+
+  Future<void> _confirmTeaching() async {
+    final classId = _session.id;
+    final user = ref.read(currentUserProvider);
+    if (classId == null || classId.isEmpty || user == null) return;
+    setState(() => _confirmingTeaching = true);
+    final result = await ref
+        .read(notificationsRemoteRepositoryProvider)
+        .confirmTeaching(token: user.token, classId: classId);
+    if (!mounted) return;
+    setState(() => _confirmingTeaching = false);
+    switch (result) {
+      case Left(value: final failure):
+        _showSnackBar(failure.message);
+      case Right(value: final confirmation):
+        _showSnackBar(confirmation.message);
+        await _loadLatestSession();
     }
   }
 
@@ -288,6 +314,45 @@ class _TutorClassDetailScreenState
                   ),
                   const SizedBox(height: 20),
                   _InfoGrid(session: session),
+                  if (!_isCancelled &&
+                      session.displayStatus == 'OPEN' &&
+                      session.minParticipants != null) ...[
+                    const SizedBox(height: 16),
+                    ClassMinimumNotice(session: session, forTutor: true),
+                    if (session.studentsNeededForMinimum == 0 &&
+                        session.tutorConfirmationStatus == 'pending') ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          key: tutorConfirmTeachingKey,
+                          onPressed: _confirmingTeaching
+                              ? null
+                              : _confirmTeaching,
+                          icon: const Icon(Icons.check_circle_outline),
+                          label: Text(
+                            strings.text(
+                              en: 'Confirm I will teach',
+                              vi: 'Xác nhận sẽ dạy buổi này',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (session.tutorConfirmationStatus == 'confirmed') ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        strings.text(
+                          en: 'You confirmed this class. Students have been notified.',
+                          vi: 'Bạn đã xác nhận dạy, học viên đã được thông báo.',
+                        ),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
                   const SizedBox(height: 20),
                   _ClassCodeCard(code: session.classCode, cs: cs),
                   if (session.hasLearningMaterial) ...[
@@ -822,9 +887,25 @@ class _StudentTile extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                if (student.phone != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    student.phone!,
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                ],
               ],
             ),
           ),
+          if (student.phone != null)
+            IconButton(
+              tooltip: strings.text(
+                en: 'Call ${student.fullName}',
+                vi: 'Gọi ${student.fullName}',
+              ),
+              icon: Icon(Icons.call, color: cs.primary),
+              onPressed: () => launchUrl(Uri.parse('tel:${student.phone}')),
+            ),
         ],
       ),
     );
