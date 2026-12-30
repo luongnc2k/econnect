@@ -6,6 +6,7 @@ import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/model/class_session_mapper.dart';
 import 'package:client/features/student/model/student_class_booking_status.dart';
+import 'package:client/features/student/model/student_complaint_status.dart';
 import 'package:client/features/student/model/teacher_preview.dart';
 import 'package:client/features/student/model/student_tutor_review_status.dart';
 import 'package:fpdart/fpdart.dart';
@@ -306,5 +307,60 @@ class StudentRemoteRepository {
     } catch (e) {
       return Left(AppFailure(e.toString()));
     }
+  }
+
+  Future<Either<AppFailure, StudentComplaintStatus>> getMyComplaint({
+    required String token,
+    required String classId,
+  }) async {
+    try {
+      final uri = Uri.parse(
+        '${ServerConstant.serverURL}/payments/classes/$classId/my-complaint',
+      );
+      final response = await http.get(uri, headers: {'x-auth-token': token});
+      return _complaintResult(response, 'Không tải được trạng thái khiếu nại');
+    } catch (e) {
+      return Left(AppFailure(e.toString()));
+    }
+  }
+
+  Future<Either<AppFailure, StudentComplaintStatus>> submitComplaint({
+    required String token,
+    required String bookingId,
+    required String reason,
+  }) async {
+    try {
+      final uri = Uri.parse(
+        '${ServerConstant.serverURL}/payments/bookings/$bookingId/complaints',
+      );
+      final response = await http.post(
+        uri,
+        headers: {'x-auth-token': token, 'Content-Type': 'application/json'},
+        body: jsonEncode({'reason': reason}),
+      );
+      return _complaintResult(response, 'Không gửi được khiếu nại');
+    } catch (e) {
+      return Left(AppFailure(e.toString()));
+    }
+  }
+
+  Either<AppFailure, StudentComplaintStatus> _complaintResult(
+    http.Response response,
+    String fallbackMessage,
+  ) {
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (response.statusCode != 200) {
+      final detail = decoded is Map ? decoded['detail'] : null;
+      // 422 tra ve danh sach loi validate, khong phai chuoi.
+      return Left(
+        AppFailure(
+          detail is String ? detail : fallbackMessage,
+          response.statusCode,
+        ),
+      );
+    }
+    return Right(
+      StudentComplaintStatus.fromMap(Map<String, dynamic>.from(decoded as Map)),
+    );
   }
 }

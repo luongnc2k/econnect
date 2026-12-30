@@ -220,6 +220,9 @@ def _ensure_booking_payment_columns(engine: Engine) -> None:
             "complaint_status": "TEXT NOT NULL DEFAULT 'none'",
             "complaint_reason": "TEXT",
             "complaint_opened_at": "TIMESTAMPTZ",
+            "complaint_opened_by": "TEXT",
+            "complaint_resolution_note": "TEXT",
+            "complaint_resolved_at": "TIMESTAMPTZ",
         },
     )
 

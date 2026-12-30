@@ -52,6 +52,8 @@ Mức lỗi: **Nghiêm trọng** (mất tiền, mất dữ liệu, lộ dữ li�
 | TC-14 | F06 | Lớp chưa đủ tối thiểu, chờ đến còn 4 giờ | Lớp tự hủy | P1 |
 | TC-15 | F06 | Lớp kết thúc + 2 giờ, không khiếu nại | Gia sư nhận payout | P1 |
 | TC-16 | F06 | Học viên khiếu nại trong 2 giờ; admin xử lý | Chi trả tạm giữ đến khi xử lý | P1 |
+| TC-29 | F06 | Học viên mở chi tiết lớp vừa học, bấm Gửi khiếu nại, nhập lý do | Thẻ chuyển "Đang xử lý"; gia sư nhận thông báo "Lớp có khiếu nại mới"; không gửi lại được | P1 |
+| TC-30 | F06 | Admin ghi nhận khiếu nại qua hotline sau hạn 2 giờ, trước khi chi trả | Job không chi trả; học viên thấy "ghi nhận qua hotline" | P1 |
 | TC-17 | F07 | Tạo sự kiện thông báo khi app mở | Số chưa đọc tăng ≤ 10 giây | P1 |
 | TC-18 | F07 | Android nhận push khi app tắt | Có push | P2 |
 | TC-19 | F08 | Học viên đã học đánh giá 4 sao | Điểm gia sư cập nhật | P2 |
@@ -78,7 +80,7 @@ Mức lỗi: **Nghiêm trọng** (mất tiền, mất dữ liệu, lộ dữ li�
 | FR-BOOK-06..08, BR-13..15 | F04 | `test_payment_race_integration.py` (2 luồng tranh chỗ cuối, phiên đọc dữ liệu cũ, xác nhận trùng, lớp đầy khi đăng ký, payout đúng số tiền), `test_class_discovery_integration.py::test_waitlist_*` | TC-26..28 |
 | FR-DISC-05..08 | F03 | `test_class_discovery_integration.py`, `class_discovery_test.dart`, `class_search_screen_test`, `student_home_screen_test` | TC-24, TC-25 |
 | FR-CLS-01..06, BR-01, 05..07 | F05 | `test_payment_integration.py::test_class_creation_requires_tutor_bank_account`, `create_class_*_test`, `teacher_bank_account_gate_test`, `tutor_*_test` | TC-11..13 |
-| FR-LIFE-01..09, BR-08..10, BR-16 | F06 | `test_notification_integration.py`, `test_payout_integration.py`, `test_job_runner.py`, `test_complaint_payout_integration.py` (hợp lệ/bị từ chối/học viên duy nhất, số tiền chi và hoàn, chạy lại job không chi trùng, hạn 2 giờ, quyền) | TC-14..16 |
+| FR-LIFE-01..09, BR-08..10, BR-16 | F06 | `test_notification_integration.py`, `test_payout_integration.py`, `test_job_runner.py`, `test_complaint_payout_integration.py` (hợp lệ/bị từ chối/học viên duy nhất, số tiền chi và hoàn, chạy lại job không chi trùng, hạn 2 giờ, quyền), `test_complaint_flow_integration.py` (khung giờ, một lần, thông báo, admin mở thay, danh sách); app: `class_complaint_card_test.dart`, `payment_flow_test.dart` | TC-14..16, TC-29..30 |
 | FR-NOTI-01..04 | F07 | `test_notification_integration.py`, `notifications/*_test` | TC-17, TC-18 |
 | FR-REV-01..02 | F08 | `test_classes_integration.py` (review) | TC-19 |
 | FR-ADM-01..04 | F09 | `test_learning_locations_integration.py`, `test_health_integration.py`, `test_runtime_checks.py` | TC-23 |
@@ -86,5 +88,5 @@ Mức lỗi: **Nghiêm trọng** (mất tiền, mất dữ liệu, lộ dữ li�
 | NFR-SEC-02 | — | `test_runtime_checks.py` | — |
 
 ## 6. Hiện trạng tự động hóa (30/12/2026)
-- Server: 72 test tích hợp trong 16 file (cập nhật 30/12/2026, gồm 12 test mới về tranh chấp chỗ cuối, xác nhận thanh toán trùng, khiếu nại và chi trả). App: khoảng 80 test widget/unit trong 26 file.
+- Server: 78 test tích hợp trong 17 file (cập nhật 30/12/2026, gồm 12 test mới về tranh chấp chỗ cuối, xác nhận thanh toán trùng, khiếu nại và chi trả). App: khoảng 80 test widget/unit trong 26 file.
 - Chưa có: kiểm thử đầu-cuối tự động trên thiết bị (đề xuất `integration_test` + Firebase Test Lab), kiểm thử tải (k6/Locust, xem `scaling-roadmap.md`), kiểm thử với payOS sandbox trong CI.

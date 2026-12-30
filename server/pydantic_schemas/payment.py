@@ -37,6 +37,9 @@ class CancelClassRequest(BaseModel):
     reason: Optional[str] = None
 
 
+COMPLAINT_REASON_MAX_LENGTH = 1000
+
+
 class ComplaintRequest(BaseModel):
     reason: str
 
@@ -46,7 +49,45 @@ class ComplaintRequest(BaseModel):
         normalized = value.strip()
         if not normalized:
             raise ValueError("reason khong duoc de trong")
+        if len(normalized) > COMPLAINT_REASON_MAX_LENGTH:
+            raise ValueError(f"reason khong duoc vuot qua {COMPLAINT_REASON_MAX_LENGTH} ky tu")
         return normalized
+
+
+class StudentComplaintStatusResponse(BaseModel):
+    """Trang thai khieu nai cua hoc vien dang nhap cho mot lop."""
+
+    class_id: str
+    booking_id: Optional[str] = None
+    status: str = "none"  # none | open | resolved_valid | resolved_rejected
+    can_complain: bool = False
+    reason: Optional[str] = None
+    opened_at: Optional[datetime] = None
+    opened_by: Optional[str] = None
+    resolution_note: Optional[str] = None
+    resolved_at: Optional[datetime] = None
+    deadline: Optional[datetime] = None
+    unavailable_reason: Optional[str] = None
+    hotline: str
+
+
+class AdminComplaintItem(BaseModel):
+    booking_id: str
+    class_id: str
+    class_code: str
+    class_title: str
+    teacher_id: str
+    student_id: str
+    student_name: Optional[str] = None
+    student_email: Optional[str] = None
+    tuition_amount: Decimal
+    status: str
+    reason: Optional[str] = None
+    opened_at: Optional[datetime] = None
+    opened_by: Optional[str] = None
+    resolution_note: Optional[str] = None
+    resolved_at: Optional[datetime] = None
+    class_end_time: datetime
 
 
 class ResolveComplaintRequest(BaseModel):

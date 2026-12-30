@@ -131,8 +131,10 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-LIFE-01 | Khi đạt sĩ số tối thiểu, hệ thống báo gia sư xác nhận dạy; khi gia sư xác nhận, hệ thống báo học viên. | P1 |
 | FR-LIFE-02 | Trước giờ học, hệ thống nhắc gia sư và học viên (một lần mỗi lớp). | P1 |
 | FR-LIFE-03 | Lớp chưa đủ sĩ số tối thiểu tại thời điểm `CANCEL_UNDERFILLED_CLASSES_HOURS` (mặc định 4 giờ) trước giờ học bị tự hủy; học viên được hoàn học phí; nếu không còn học viên, gia sư được hoàn phí tạo lớp. | P1 |
-| FR-LIFE-04 | Học viên khiếu nại trong vòng 2 giờ sau khi buổi học kết thúc; lớp có khiếu nại mở bị tạm giữ chi trả. | P1 |
-| FR-LIFE-05 | Admin xử lý khiếu nại: chấp nhận (hoàn tiền học viên) hoặc từ chối. | P1 |
+| FR-LIFE-04 | Học viên gửi khiếu nại ngay trên màn chi tiết lớp, từ lúc buổi học bắt đầu đến 2 giờ sau khi kết thúc, kèm lý do (≤ 1000 ký tự); lớp có khiếu nại mở bị tạm giữ chi trả. Học viên theo dõi trạng thái (đang xử lý, chấp nhận, từ chối) và phản hồi của admin trên cùng màn. | P1 |
+| FR-LIFE-05 | Admin xử lý khiếu nại: chấp nhận (hoàn tiền học viên) hoặc từ chối, kèm ghi chú gửi cho hai bên. Admin xem danh sách khiếu nại theo trạng thái. | P1 |
+| FR-LIFE-10 | Admin ghi nhận khiếu nại thay học viên (học viên gọi hotline), kể cả sau hạn 2 giờ, miễn là học phí chưa được chi cho gia sư. | P1 |
+| FR-LIFE-11 | Khi khiếu nại được mở, gia sư, học viên và admin nhận thông báo `dispute_opened`. | P1 |
 | FR-LIFE-06 | Sau khi buổi học kết thúc 2 giờ và không có khiếu nại mở, hệ thống chi học phí đang giữ cho gia sư qua payOS. | P1 |
 | FR-LIFE-07 | Lớp kết thúc mà không có học viên thì tự hủy và hoàn phí tạo lớp. | P1 |
 | FR-LIFE-08 | Admin retry chi trả cho gia sư, retry hoàn phí tạo lớp, retry hoàn học phí khi lần trước thất bại. | P1 |
@@ -152,7 +154,7 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | FR-NOTI-01 | Hộp thư thông báo có phân trang con trỏ, lọc theo loại, nhóm theo ngày, đánh dấu đã đọc, xóa tất cả. | P1 |
 | FR-NOTI-02 | Số thông báo chưa đọc cập nhật gần thời gian thực qua WebSocket; app tự chuyển sang hỏi định kỳ khi mất kết nối. | P1 |
 | FR-NOTI-03 | Push FCM trên Android/iOS; app đăng ký và hủy token thiết bị khi đăng nhập/đăng xuất. | P2 |
-| FR-NOTI-04 | Các loại thông báo: đủ sĩ số tối thiểu, gia sư xác nhận dạy, sắp đến giờ học, lớp bị hủy, hoàn tiền, cập nhật chi trả, khiếu nại đã xử lý, lớp đang chờ có chỗ trống. | P1 |
+| FR-NOTI-04 | Các loại thông báo: đủ sĩ số tối thiểu, gia sư xác nhận dạy, sắp đến giờ học, lớp bị hủy, hoàn tiền, cập nhật chi trả, có khiếu nại mới, khiếu nại đã xử lý, lớp đang chờ có chỗ trống. | P1 |
 
 ### 3.9 Vận hành (ADM)
 
@@ -176,7 +178,7 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | BR-05 | Gia sư phải có BIN và số tài khoản nhận tiền trước khi tạo lớp. |
 | BR-06 | Gia sư chỉ xác nhận dạy khi lớp đã đạt sĩ số tối thiểu và đang `scheduled`. |
 | BR-07 | Gia sư chỉ hủy được lớp `scheduled` chưa bắt đầu. |
-| BR-08 | Hạn khiếu nại: 2 giờ sau giờ kết thúc buổi học. |
+| BR-08 | Học viên khiếu nại từ giờ bắt đầu đến 2 giờ sau giờ kết thúc buổi học. Admin ghi nhận thay được đến khi lớp được chi trả. |
 | BR-09 | Chi trả cho gia sư chỉ khi lớp đã kết thúc ít nhất 2 giờ, không có khiếu nại mở. Số tiền = tổng học phí đang giữ của lớp. |
 | BR-10 | Lớp chưa đủ sĩ số tối thiểu bị tự hủy khi còn `CANCEL_UNDERFILLED_CLASSES_HOURS` giờ trước giờ học. |
 | BR-11 | Mỗi học viên đánh giá tối đa một lần cho mỗi buổi đã thanh toán và tham gia; 0–5 sao. |
@@ -184,6 +186,7 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 | BR-13 | **Ưu tiên chỗ cuối:** hệ thống không giữ chỗ khi bấm đăng ký. Chỗ thuộc về thanh toán được server xác nhận trước (webhook payOS hoặc tra cứu trạng thái); các xác nhận của cùng một lớp được xử lý tuần tự bằng khóa dòng. Thanh toán đến sau khi lớp đã đủ được hoàn tiền đầy đủ tự động (`refund_kind = class_full`). |
 | BR-14 | Một giao dịch chỉ được ghi nhận một lần dù payOS gửi webhook lặp hoặc app tra cứu cùng lúc; giao dịch đã thất bại không chuyển thành thành công. |
 | BR-16 | Khiếu nại hợp lệ chỉ hoàn tiền cho booking bị khiếu nại; học phí đang giữ của các học viên khác vẫn được chi cho gia sư khi hết khiếu nại mở. Khiếu nại bị từ chối: booking trở lại `held`, chi trả bình thường. Lớp chỉ bị `withheld` khi không còn khoản nào để chi. |
+| BR-17 | Mỗi booking chỉ được khiếu nại một lần: khiếu nại đang mở hoặc đã xử lý (kể cả bị từ chối) thì không mở lại được (409). Lý do ban đầu của học viên được giữ nguyên; ghi chú của admin lưu riêng. |
 | BR-15 | Chỗ trống được giải phóng khi một booking đã thanh toán được hoàn tiền trước giờ học mà lớp vẫn `scheduled`; khi đó hệ thống báo danh sách chờ theo thứ tự đăng ký chờ. Học viên hiện chưa tự hủy đăng ký được (FR-BOOK-09 Kế hoạch). |
 
 ## 5. Yêu cầu phi chức năng

@@ -61,7 +61,10 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 | POST | `/payments/classes/{class_id}/confirm-teaching` | T | Xác nhận dạy | FR-CLS-04 |
 | POST | `/payments/classes/{class_id}/cancel` | T | Hủy lớp, hoàn tiền học viên | FR-CLS-05 |
 | GET | `/payments/classes/{class_id}/summary` · `/classes/by-code/{code}/summary` | T/A | Tổng quan thanh toán của lớp | FR-CLS-06 |
-| POST | `/payments/bookings/{booking_id}/complaints` | S | Gửi khiếu nại | FR-LIFE-04 |
+| GET | `/payments/classes/{class_id}/my-complaint` | S | Trạng thái khiếu nại của học viên cho lớp (`can_complain`, `unavailable_reason`, `deadline`, lý do, phản hồi) | FR-LIFE-04 |
+| POST | `/payments/bookings/{booking_id}/complaints` | S | Gửi khiếu nại `{reason}`; trả trạng thái như trên. 400 ngoài khung giờ/đã chi trả, 409 đã khiếu nại | FR-LIFE-04, BR-17 |
+| POST | `/payments/admin/bookings/{booking_id}/complaints` | A | Ghi nhận khiếu nại thay học viên (không áp hạn 2 giờ) | FR-LIFE-10 |
+| GET | `/payments/admin/complaints?status=open\|resolved_valid\|resolved_rejected\|all` | A | Danh sách khiếu nại | FR-LIFE-05 |
 | POST | `/payments/complaints/resolve` | A | Xử lý khiếu nại | FR-LIFE-05 |
 | POST | `/payments/classes/{class_id}/retry-payout` | A | Retry chi trả gia sư | FR-LIFE-08 |
 | POST | `/payments/classes/{class_id}/retry-creation-fee-refund` | A | Retry hoàn phí tạo lớp | FR-LIFE-08 |
@@ -107,7 +110,7 @@ Trạng thái phụ: `creation_payment_status` (`pending → paid → refund_pro
 | `status` | `payment_pending → confirmed → completed`, hoặc `cancelled`, `refunded` |
 | `payment_status` | `pending → paid`, hoặc `refunded`, `failed` |
 | `escrow_status` | `pending → held → released`, hoặc `refunded`, `disputed` |
-| `complaint_status` | `none → open → resolved_valid | resolved_rejected` |
+| `complaint_status` | `none → open → resolved_valid | resolved_rejected` (một chiều, không mở lại). Kèm `complaint_reason` (lý do của học viên), `complaint_opened_by` (`student`/`admin`), `complaint_resolution_note`, `complaint_resolved_at` |
 
 ### 3.3 Giao dịch (`payments`)
 `payment_type`: `class_creation`, `tuition` (thu); `payout` (chi gia sư), `refund_payout` (hoàn học phí), `creation_fee_refund_payout` (hoàn phí tạo lớp), `refund`.

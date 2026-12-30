@@ -260,6 +260,13 @@ erDiagram
 | updated_at | TIMESTAMP | |
 | cancelled_at | TIMESTAMP | có thể để trống |
 | cancel_reason | TEXT | có thể để trống |
+| payment_status, escrow_status | TEXT | xem `dld.md` §3.2 |
+| complaint_status | TEXT | `none` / `open` / `resolved_valid` / `resolved_rejected` |
+| complaint_reason | TEXT | lý do của học viên (≤ 1000 ký tự), giữ nguyên sau khi xử lý |
+| complaint_opened_at | TIMESTAMPTZ | |
+| complaint_opened_by | TEXT | `student` (trong app) / `admin` (qua hotline) |
+| complaint_resolution_note | TEXT | ghi chú của admin khi xử lý |
+| complaint_resolved_at | TIMESTAMPTZ | |
 
 **Luồng booking:**
 ```

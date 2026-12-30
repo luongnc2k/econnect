@@ -14,10 +14,12 @@ import 'package:client/features/profile/repositories/my_profile_repository.dart'
 import 'package:client/features/profile/view/widgets/my_profile_view.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/model/student_class_booking_status.dart';
+import 'package:client/features/student/model/student_complaint_status.dart';
 import 'package:client/features/student/model/student_tutor_review.dart';
 import 'package:client/features/student/model/student_tutor_review_status.dart';
 import 'package:client/features/student/repositories/student_remote_repository.dart';
 import 'package:client/features/student/view/screens/class_detail_screen.dart';
+import 'package:client/features/student/view/widgets/class_complaint_card.dart';
 import 'package:client/features/tutor/view/screens/tutor_home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -450,6 +452,53 @@ void main() {
     },
   );
 
+  testWidgets('student submits a complaint from class detail', (tester) async {
+    fakeStudentRepo.complaintStatusResult = StudentComplaintStatus(
+      classId: 'class-1',
+      bookingId: 'booking-1',
+      canComplain: true,
+      deadline: DateTime(2027, 1, 3, 15, 30),
+      hotline: '0335837165',
+    );
+    fakeStudentRepo.submitComplaintResult = StudentComplaintStatus(
+      classId: 'class-1',
+      bookingId: 'booking-1',
+      status: StudentComplaintStatus.open,
+      reason: 'Gia sư không đến',
+      openedAt: DateTime(2027, 1, 3, 14),
+      openedBy: 'student',
+      hotline: '0335837165',
+    );
+
+    await tester.pumpWidget(
+      _buildApp(
+        child: ClassDetailScreen(session: _sampleClassSession()),
+        fakeRepo: fakeRepo,
+        fakeStudentRepo: fakeStudentRepo,
+        fakeProfileRepo: _FakeMyProfileRepository(
+          profile: _sampleStudentProfile(),
+        ),
+        user: _sampleUser(role: 'student'),
+      ),
+    );
+    await tester.pump();
+
+    final start = find.byKey(ClassComplaintCard.startButtonKey);
+    await tester.ensureVisible(start);
+    await tester.tap(start, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(complaintReasonFieldKey), 'Gia sư không đến');
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    await tester.tap(find.byKey(complaintSubmitKey));
+    await tester.pumpAndSettle();
+
+    expect(fakeStudentRepo.submitComplaintCalls, 1);
+    expect(fakeStudentRepo.lastComplaintReason, 'Gia sư không đến');
+    expect(find.text('Khiếu nại đang được xử lý'), findsOneWidget);
+    expect(find.byKey(ClassComplaintCard.startButtonKey), findsNothing);
+  });
+
   testWidgets('tutor payment tab loads class summary by class code', (
     tester,
   ) async {
@@ -666,6 +715,13 @@ class _FakeStudentRemoteRepository extends StudentRemoteRepository {
     hotline: '0335837165',
   );
   StudentTutorReviewStatus? submitReviewResult;
+  StudentComplaintStatus complaintStatusResult = const StudentComplaintStatus(
+    classId: 'class-1',
+    hotline: '0335837165',
+  );
+  StudentComplaintStatus? submitComplaintResult;
+  int submitComplaintCalls = 0;
+  String? lastComplaintReason;
   ClassSession? classByCodeResult;
   int getMyBookingStatusCalls = 0;
   int getMyTutorReviewCalls = 0;
@@ -713,6 +769,23 @@ class _FakeStudentRemoteRepository extends StudentRemoteRepository {
     lastSubmittedRating = rating;
     lastSubmittedComment = comment;
     return Right(submitReviewResult ?? reviewStatusResult);
+  }
+
+  @override
+  Future<Either<AppFailure, StudentComplaintStatus>> getMyComplaint({
+    required String token,
+    required String classId,
+  }) async => Right(complaintStatusResult);
+
+  @override
+  Future<Either<AppFailure, StudentComplaintStatus>> submitComplaint({
+    required String token,
+    required String bookingId,
+    required String reason,
+  }) async {
+    submitComplaintCalls += 1;
+    lastComplaintReason = reason;
+    return Right(submitComplaintResult ?? complaintStatusResult);
   }
 }
 

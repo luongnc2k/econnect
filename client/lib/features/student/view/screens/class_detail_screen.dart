@@ -17,8 +17,10 @@ import 'package:client/features/search/view/screens/class_search_screen.dart';
 import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/model/student_class_booking_status.dart';
+import 'package:client/features/student/model/student_complaint_status.dart';
 import 'package:client/features/student/model/student_tutor_review_status.dart';
 import 'package:client/features/student/repositories/student_remote_repository.dart';
+import 'package:client/features/student/view/widgets/class_complaint_card.dart';
 import 'package:client/features/student/view/widgets/class_detail_enrolled_avatars.dart';
 import 'package:client/features/student/view/widgets/class_detail_info_grid.dart';
 import 'package:client/features/student/view/widgets/class_detail_teacher_card.dart';
@@ -48,6 +50,8 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
   PaymentTransactionStatus? _transaction;
   StudentClassBookingStatus? _bookingStatus;
   StudentTutorReviewStatus? _reviewStatus;
+  StudentComplaintStatus? _complaintStatus;
+  bool _submittingComplaint = false;
   Timer? _pollTimer;
   int _pollAttempts = 0;
   int _consecutivePollErrors = 0;
@@ -80,6 +84,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
     });
     _loadBookingStatus();
     _loadTutorReviewStatus();
+    _loadComplaintStatus();
   }
 
   @override
@@ -365,6 +370,7 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
     if (_transactionShowsRegistered(status)) {
       unawaited(_loadBookingStatus());
       unawaited(_loadTutorReviewStatus());
+      unawaited(_loadComplaintStatus());
       return;
     }
 
@@ -480,6 +486,58 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
         );
       }
     });
+  }
+
+  Future<void> _loadComplaintStatus() async {
+    final user = ref.read(currentUserProvider);
+    final classId = _session.id;
+    if (user == null || user.role != 'student' || classId == null || classId.isEmpty) {
+      return;
+    }
+    final result = await ref
+        .read(studentRemoteRepositoryProvider)
+        .getMyComplaint(token: user.token, classId: classId);
+    if (!mounted) {
+      return;
+    }
+    if (result is Right<AppFailure, StudentComplaintStatus>) {
+      setState(() => _complaintStatus = result.value);
+    }
+  }
+
+  Future<void> _startComplaint() async {
+    final user = ref.read(currentUserProvider);
+    final bookingId = _complaintStatus?.bookingId;
+    if (user == null || bookingId == null || _submittingComplaint) {
+      return;
+    }
+    final strings = ref.read(appStringsProvider);
+    final reason = await showComplaintSheet(context, strings);
+    if (!mounted || reason == null || reason.isEmpty) {
+      return;
+    }
+    setState(() => _submittingComplaint = true);
+    final result = await ref
+        .read(studentRemoteRepositoryProvider)
+        .submitComplaint(token: user.token, bookingId: bookingId, reason: reason);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _submittingComplaint = false);
+    switch (result) {
+      case Right(value: final status):
+        setState(() => _complaintStatus = status);
+        _showMessage(
+          strings.text(
+            en: 'Complaint sent. EConnect will notify you of the result.',
+            vi: 'Đã gửi khiếu nại. EConnect sẽ báo kết quả cho bạn.',
+          ),
+        );
+      case Left(value: final failure):
+        _showMessage(failure.message);
+        // Trạng thái có thể đã đổi (hết hạn, đã khiếu nại trên thiết bị khác).
+        unawaited(_loadComplaintStatus());
+    }
   }
 
   Future<void> _handleExternalPaymentReturn() async {
@@ -1143,6 +1201,16 @@ class _ClassDetailScreenState extends ConsumerState<ClassDetailScreen>
                         onSubmit: _submitTutorReview,
                         onCallHotline: _callReviewHotline,
                       ),
+                    if (_complaintStatus?.shouldShowCard ?? false) ...[
+                      const SizedBox(height: 18),
+                      ClassComplaintCard(
+                        status: _complaintStatus!,
+                        strings: strings,
+                        submitting: _submittingComplaint,
+                        onStartComplaint: _startComplaint,
+                        onCallHotline: _callReviewHotline,
+                      ),
+                    ],
                     if (session.enrolledInitials.isNotEmpty) ...[
                       const SizedBox(height: 18),
                       Text(

@@ -19,6 +19,9 @@ class Booking(Base):
     complaint_status = Column(TEXT, default="none", nullable=False)  # none | open | resolved_valid | resolved_rejected
     complaint_reason = Column(TEXT, nullable=True)
     complaint_opened_at = Column(DateTime(timezone=True), nullable=True)
+    complaint_opened_by = Column(TEXT, nullable=True)  # student | admin
+    complaint_resolution_note = Column(TEXT, nullable=True)
+    complaint_resolved_at = Column(DateTime(timezone=True), nullable=True)
     booked_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
     cancelled_at = Column(DateTime(timezone=True), nullable=True)

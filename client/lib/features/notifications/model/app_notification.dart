@@ -51,6 +51,7 @@ class AppNotification {
             : 'Hoàn tiền';
       case 'payout_updated':
         return 'Payout';
+      case 'dispute_opened':
       case 'dispute_resolved':
         return 'Khiếu nại';
       default:

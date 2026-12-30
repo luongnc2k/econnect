@@ -578,7 +578,26 @@ Dùng summary khi:
 
 ## 8.4. Resolve complaint của học viên
 
-Học viên sẽ mở complaint bằng role `student`. Khi complaint đã mở, admin là người quyết định complaint hợp lệ hay không.
+Học viên mở complaint ngay trong app (màn chi tiết lớp, từ giờ bắt đầu đến 2 giờ sau khi kết thúc). Khi complaint đã mở, admin là người quyết định complaint hợp lệ hay không. Mỗi booking chỉ khiếu nại một lần.
+
+### Xem danh sách khiếu nại đang mở
+
+```powershell
+Invoke-RestMethod -Method Get -Uri "$baseUrl/payments/admin/complaints?status=open" -Headers $authHeader
+```
+
+`status` nhận `open`, `resolved_valid`, `resolved_rejected`, `all`. Mỗi dòng có `booking_id`, mã lớp, học viên, học phí, lý do, thời điểm mở, `opened_by`.
+
+### Ghi nhận khiếu nại thay học viên (học viên gọi hotline)
+
+Không áp hạn 2 giờ, nhưng chỉ được khi lớp chưa chi trả cho gia sư (job chi trả chạy 15 phút một lần sau mốc 2 giờ, nên cần ghi nhận sớm).
+
+```powershell
+$body = @{ reason = "Học viên gọi hotline: gia sư về sớm 30 phút" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "$baseUrl/payments/admin/bookings/BOOKING_ID/complaints" `
+  -Headers $authHeader -ContentType "application/json; charset=utf-8" `
+  -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
+```
 
 ### Request body
 
@@ -609,8 +628,9 @@ Invoke-RestMethod `
 
 ### Cách đọc `is_valid`
 
-- `true`: complaint hợp lệ, hệ thống sẽ hoàn tiền hoặc giữ payout
-- `false`: complaint không hợp lệ, payout có thể tiếp tục
+- `true`: complaint hợp lệ, hoàn tiền riêng học viên đó; học phí của các học viên khác vẫn chi cho gia sư
+- `false`: complaint không hợp lệ, payout tiếp tục
+- `note` được lưu riêng và hiện cho học viên trên thẻ khiếu nại; lý do ban đầu của học viên giữ nguyên
 
 Sau khi resolve, nên gọi lại payment summary của lớp để kiểm tra kết quả.
 

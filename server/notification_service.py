@@ -20,6 +20,7 @@ NOTIFICATION_TYPE_CLASS_CANCELLED = "class_cancelled"
 NOTIFICATION_TYPE_REFUND_ISSUED = "refund_issued"
 NOTIFICATION_TYPE_PAYOUT_UPDATED = "payout_updated"
 NOTIFICATION_TYPE_DISPUTE_RESOLVED = "dispute_resolved"
+NOTIFICATION_TYPE_DISPUTE_OPENED = "dispute_opened"
 NOTIFICATION_TYPE_SEAT_AVAILABLE = "class_seat_available"
 
 
@@ -431,6 +432,48 @@ def notify_tutor_payout_updated(
             payout_status,
             f"Trạng thái payout của lớp '{cls.title}' đã cập nhật thành '{payout_status}'.",
         ),
+        data=data,
+    )
+
+
+def notify_dispute_opened(
+    db: Session,
+    *,
+    cls: Class,
+    booking_id: str,
+    recipient_user_id: str,
+    recipient_role: str,
+    opened_by: str,
+) -> Notification:
+    data = _class_notification_data(cls)
+    data.update(
+        {
+            "recipient_role": recipient_role,
+            "booking_id": booking_id,
+            "opened_by": opened_by,
+        }
+    )
+    if recipient_role == "teacher":
+        title = "Lớp có khiếu nại mới"
+        body = (
+            f"Một học viên đã khiếu nại về lớp '{cls.title}'. Khoản chi trả của lớp "
+            "tạm giữ đến khi EConnect xác minh và xử lý xong."
+        )
+    elif recipient_role == "admin":
+        title = "Khiếu nại mới cần xử lý"
+        body = f"Lớp '{cls.title}' có khiếu nại mới. Chi trả cho gia sư đang tạm giữ."
+    else:
+        title = "EConnect đã ghi nhận khiếu nại"
+        body = (
+            f"Khiếu nại của bạn cho lớp '{cls.title}' đã được ghi nhận. "
+            "Chúng tôi sẽ xác minh và báo kết quả cho bạn."
+        )
+    return create_notification(
+        db,
+        user_id=recipient_user_id,
+        notification_type=NOTIFICATION_TYPE_DISPUTE_OPENED,
+        title=title,
+        body=body,
         data=data,
     )
 

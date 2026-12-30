@@ -10,6 +10,7 @@ abstract final class NotificationFilterKeys {
   static const refundIssued = 'refund_issued';
   static const payoutUpdated = 'payout_updated';
   static const disputeResolved = 'dispute_resolved';
+  static const disputeOpened = 'dispute_opened';
 }
 
 abstract final class NotificationGroupingModes {

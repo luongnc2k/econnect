@@ -280,6 +280,7 @@ class NotificationsScreen extends ConsumerWidget {
             : strings.text(en: 'Refund', vi: 'Hoàn tiền');
       case NotificationFilterKeys.payoutUpdated:
         return 'Payout';
+      case NotificationFilterKeys.disputeOpened:
       case NotificationFilterKeys.disputeResolved:
         return strings.text(en: 'Dispute', vi: 'Khiếu nại');
       default:
@@ -1140,6 +1141,11 @@ class _NotificationCard extends StatelessWidget {
         return _NotificationVisualStyle(
           Icons.payments_rounded,
           Pallete.success,
+        );
+      case NotificationFilterKeys.disputeOpened:
+        return _NotificationVisualStyle(
+          Icons.report_gmailerrorred_rounded,
+          Pallete.warning,
         );
       case NotificationFilterKeys.disputeResolved:
         return _NotificationVisualStyle(

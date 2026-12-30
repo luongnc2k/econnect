@@ -7,7 +7,7 @@ import uuid
 from typing import Optional
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import and_, func
 from sqlalchemy.exc import IntegrityError
@@ -25,6 +25,7 @@ from models.user import User
 from notification_service import (
     dispatch_due_class_starting_soon_notifications,
     notify_class_cancelled,
+    notify_dispute_opened,
     notify_dispute_resolved,
     notify_refund_issued,
     notify_student_tutor_already_confirmed,
@@ -50,6 +51,7 @@ from payment_gateways import (
 )
 from pydantic_schemas.notification import TutorTeachingConfirmationResponse
 from pydantic_schemas.payment import (
+    AdminComplaintItem,
     CancelClassRequest,
     ComplaintRequest,
     ConfirmPayOSWebhookRequest,
@@ -62,6 +64,7 @@ from pydantic_schemas.payment import (
     PaymentSummaryResponse,
     PaymentTransactionStatusResponse,
     ResolveComplaintRequest,
+    StudentComplaintStatusResponse,
     calculate_creation_fee,
     calculate_student_tuition,
 )
@@ -77,6 +80,8 @@ CLASS_FULL_DETAIL = "Lớp đã đủ học viên. Bạn có thể bật Báo t�
 CREATION_FEE_REFUND_PAYOUT_PAYMENT_TYPE = "creation_fee_refund_payout"
 STUDENT_REFUND_PAYOUT_PAYMENT_TYPE = "refund_payout"
 EMPTY_CLASS_NO_STUDENT_REASON = "Khong co hoc vien dang ky cho buoi hoc"
+COMPLAINT_WINDOW = timedelta(hours=2)
+ECONNECT_HOTLINE = "0335837165"
 
 
 def _now() -> datetime:
@@ -1854,7 +1859,125 @@ def cancel_class_by_tutor(
     return _build_class_payment_summary(db, class_id)
 
 
-@router.post("/bookings/{booking_id}/complaints", response_model=PaymentSummaryResponse)
+def _complaint_block_reason(
+    db: Session,
+    cls: Class,
+    booking: Booking,
+    *,
+    enforce_window: bool,
+    now: datetime,
+) -> Optional[str]:
+    """Ly do khong mo duoc khieu nai (None = mo duoc). Dung chung cho kiem tra va hien thi."""
+    if booking.complaint_status == "open":
+        return "Bạn đã gửi khiếu nại cho buổi học này, EConnect đang xử lý."
+    if booking.complaint_status in {"resolved_valid", "resolved_rejected"}:
+        return "Khiếu nại của buổi học này đã được xử lý. Mỗi buổi học chỉ khiếu nại một lần."
+    if booking.escrow_status != "held":
+        return "Buổi học này không còn khoản thanh toán đang giữ để khiếu nại."
+    if cls.status not in {"scheduled", "completed"}:
+        return "Buổi học đã bị hủy, học phí được hoàn tự động."
+    if enforce_window:
+        if now < cls.start_time:
+            return "Bạn chỉ có thể khiếu nại khi buổi học đã bắt đầu."
+        if now > cls.end_time + COMPLAINT_WINDOW:
+            return "Đã quá 2 giờ sau khi buổi học kết thúc, không thể gửi khiếu nại."
+    payout = _active_payout_payment_for_class(db, cls.id)
+    if payout and payout.status in {"pending", "processing", "released"}:
+        return "Lớp đã được chi trả cho gia sư."
+    return None
+
+
+def _open_complaint(
+    db: Session,
+    cls: Class,
+    booking: Booking,
+    *,
+    reason: str,
+    opened_by: str,
+) -> None:
+    now = _now()
+    block = _complaint_block_reason(db, cls, booking, enforce_window=opened_by == "student", now=now)
+    if block:
+        raise HTTPException(status_code=409 if booking.complaint_status != "none" else 400, detail=block)
+
+    booking.complaint_status = "open"
+    booking.complaint_reason = reason
+    booking.complaint_opened_at = now
+    booking.complaint_opened_by = opened_by
+    booking.complaint_resolution_note = None
+    booking.complaint_resolved_at = None
+    booking.escrow_status = "disputed"
+    cls.has_active_dispute = True
+    cls.tutor_payout_status = "on_hold"
+    cls.complaint_deadline = cls.end_time + COMPLAINT_WINDOW
+
+    payment = db.query(Payment).filter(Payment.booking_id == booking.id, Payment.payment_type == "tuition").first()
+    if payment and payment.status == "paid":
+        payment.status = "disputed"
+
+    notify_dispute_opened(
+        db, cls=cls, booking_id=booking.id, recipient_user_id=cls.teacher_id,
+        recipient_role="teacher", opened_by=opened_by,
+    )
+    notify_dispute_opened(
+        db, cls=cls, booking_id=booking.id, recipient_user_id=booking.student_id,
+        recipient_role="student", opened_by=opened_by,
+    )
+    for (admin_id,) in db.query(User.id).filter(User.role == "admin").all():
+        notify_dispute_opened(
+            db, cls=cls, booking_id=booking.id, recipient_user_id=admin_id,
+            recipient_role="admin", opened_by=opened_by,
+        )
+
+
+def _student_complaint_status(
+    db: Session,
+    cls: Class,
+    booking: Optional[Booking],
+) -> StudentComplaintStatusResponse:
+    deadline = cls.end_time + COMPLAINT_WINDOW
+    if booking is None or booking.payment_status not in {"paid", "refunded"}:
+        return StudentComplaintStatusResponse(
+            class_id=cls.id,
+            deadline=deadline,
+            unavailable_reason="Bạn cần đăng ký và thanh toán buổi học này trước khi khiếu nại.",
+            hotline=ECONNECT_HOTLINE,
+        )
+    block = _complaint_block_reason(db, cls, booking, enforce_window=True, now=_now())
+    return StudentComplaintStatusResponse(
+        class_id=cls.id,
+        booking_id=booking.id,
+        status=booking.complaint_status or "none",
+        can_complain=block is None,
+        reason=booking.complaint_reason,
+        opened_at=booking.complaint_opened_at,
+        opened_by=booking.complaint_opened_by,
+        resolution_note=booking.complaint_resolution_note,
+        resolved_at=booking.complaint_resolved_at,
+        deadline=deadline,
+        unavailable_reason=block,
+        hotline=ECONNECT_HOTLINE,
+    )
+
+
+@router.get("/classes/{class_id}/my-complaint", response_model=StudentComplaintStatusResponse)
+def get_my_complaint(
+    class_id: str,
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    student = _get_user_or_404(db, user_dict["uid"])
+    _require_role(student, {"student"})
+    cls = _get_class_or_404(db, class_id)
+    booking = (
+        db.query(Booking)
+        .filter(Booking.class_id == cls.id, Booking.student_id == student.id)
+        .first()
+    )
+    return _student_complaint_status(db, cls, booking)
+
+
+@router.post("/bookings/{booking_id}/complaints", response_model=StudentComplaintStatusResponse)
 def create_complaint(
     booking_id: str,
     body: ComplaintRequest,
@@ -1870,26 +1993,75 @@ def create_complaint(
     if booking.student_id != student.id:
         raise HTTPException(status_code=403, detail="Ban khong the khieu nai booking nay")
 
-    complaint_deadline = cls.end_time + timedelta(hours=2)
-    if _now() > complaint_deadline:
-        raise HTTPException(status_code=400, detail="Da qua han 2 gio de gui khieu nai")
-    if booking.escrow_status not in {"held", "disputed"}:
-        raise HTTPException(status_code=400, detail="Booking nay khong o trang thai co the khieu nai")
+    _open_complaint(db, cls, booking, reason=body.reason, opened_by="student")
+    db.commit()
+    return _student_complaint_status(db, cls, booking)
 
-    booking.complaint_status = "open"
-    booking.complaint_reason = body.reason
-    booking.complaint_opened_at = _now()
-    booking.escrow_status = "disputed"
-    cls.has_active_dispute = True
-    cls.tutor_payout_status = "on_hold"
-    cls.complaint_deadline = complaint_deadline
 
-    payment = db.query(Payment).filter(Payment.booking_id == booking.id, Payment.payment_type == "tuition").first()
-    if payment and payment.status == "paid":
-        payment.status = "disputed"
+@router.post("/admin/bookings/{booking_id}/complaints", response_model=PaymentSummaryResponse)
+def admin_open_complaint(
+    booking_id: str,
+    body: ComplaintRequest,
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    """Admin ghi nhan khieu nai thay hoc vien (vd. hoc vien goi hotline).
 
+    Khong ap han 2 gio, nhung chi mo duoc khi tien con dang giu (chua chi cho gia su).
+    """
+    admin = _get_user_or_404(db, user_dict["uid"])
+    _require_role(admin, {"admin"})
+
+    cls, booking = _lock_class_then_booking(db, booking_id)
+    if not booking or not cls:
+        raise HTTPException(status_code=404, detail="Khong tim thay booking")
+
+    _open_complaint(db, cls, booking, reason=body.reason, opened_by="admin")
     db.commit()
     return _build_class_payment_summary(db, cls.id)
+
+
+@router.get("/admin/complaints", response_model=list[AdminComplaintItem])
+def list_complaints(
+    status: str = Query(default="open", pattern="^(open|resolved_valid|resolved_rejected|all)$"),
+    limit: int = Query(default=50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    admin = _get_user_or_404(db, user_dict["uid"])
+    _require_role(admin, {"admin"})
+
+    query = (
+        db.query(Booking, Class, User)
+        .join(Class, Class.id == Booking.class_id)
+        .join(User, User.id == Booking.student_id)
+    )
+    if status == "all":
+        query = query.filter(Booking.complaint_status != "none")
+    else:
+        query = query.filter(Booking.complaint_status == status)
+    rows = query.order_by(Booking.complaint_opened_at.asc()).limit(limit).all()
+    return [
+        AdminComplaintItem(
+            booking_id=booking.id,
+            class_id=cls.id,
+            class_code=_build_class_code(cls),
+            class_title=cls.title,
+            teacher_id=cls.teacher_id,
+            student_id=booking.student_id,
+            student_name=student.full_name,
+            student_email=student.email,
+            tuition_amount=booking.tuition_amount,
+            status=booking.complaint_status,
+            reason=booking.complaint_reason,
+            opened_at=booking.complaint_opened_at,
+            opened_by=booking.complaint_opened_by,
+            resolution_note=booking.complaint_resolution_note,
+            resolved_at=booking.complaint_resolved_at,
+            class_end_time=cls.end_time,
+        )
+        for booking, cls, student in rows
+    ]
 
 
 @router.post("/complaints/resolve", response_model=PaymentSummaryResponse)
@@ -1909,9 +2081,10 @@ def resolve_complaint(
 
     payment = db.query(Payment).filter(Payment.booking_id == booking.id, Payment.payment_type == "tuition").first()
 
+    booking.complaint_resolution_note = (body.note or "").strip() or None
+    booking.complaint_resolved_at = _now()
     if body.is_valid:
         booking.complaint_status = "resolved_valid"
-        booking.complaint_reason = body.note or booking.complaint_reason
         if payment:
             _refund_booking(
                 db,
@@ -1922,7 +2095,6 @@ def resolve_complaint(
             )
     else:
         booking.complaint_status = "resolved_rejected"
-        booking.complaint_reason = body.note or booking.complaint_reason
         booking.escrow_status = "held"
         if payment and payment.status == "disputed":
             payment.status = "paid"
@@ -1935,7 +2107,7 @@ def resolve_complaint(
         cls.tutor_payout_status = "pending" if _held_booking_rows_for_class(db, cls.id) else "withheld"
 
     _sync_class_participants(db, cls.id)
-    resolution_note = body.note or booking.complaint_reason
+    resolution_note = booking.complaint_resolution_note
     notify_dispute_resolved(
         db,
         cls=cls,
@@ -2721,8 +2893,10 @@ def release_eligible_payouts(
         )
         .all()
     )
-    for cls in eligible_classes:
-        if cls.tutor_payout_status not in {"pending", "processing"}:
+    for eligible in eligible_classes:
+        # Khoa lop va doc lai: khieu nai co the vua mo sau khi truy van danh sach.
+        cls = _get_class_or_404(db, eligible.id, for_update=True)
+        if cls.has_active_dispute or cls.tutor_payout_status not in {"pending", "processing"}:
             continue
 
         active_count = _sync_class_participants(db, cls.id)
