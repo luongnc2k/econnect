@@ -1,4 +1,5 @@
 import 'package:client/core/theme/app_pallete.dart';
+import 'package:client/core/theme/status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -65,6 +66,7 @@ class AppTheme {
     );
 
     return base.copyWith(
+      extensions: [isDark ? StatusColors.dark : StatusColors.light],
       textTheme: textTheme,
       scaffoldBackgroundColor: background,
       dividerColor: border,
@@ -148,7 +150,8 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surface,
-        selectedColor: Pallete.navy,
+        // Che do toi: chip dang chon dung mau nhan sang, tranh navy chim vao nen
+        selectedColor: isDark ? colorScheme.primary : Pallete.navy,
         side: BorderSide(color: inputBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         labelStyle: TextStyle(
@@ -157,11 +160,11 @@ class AppTheme {
           fontWeight: FontWeight.w500,
           color: textPrimary,
         ),
-        secondaryLabelStyle: const TextStyle(
+        secondaryLabelStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: Colors.white,
+          color: isDark ? colorScheme.onPrimary : Colors.white,
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -209,7 +212,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: Pallete.navy,
+        backgroundColor: isDark ? const Color(0xFF2A3B55) : Pallete.navy,
         contentTextStyle: const TextStyle(
           fontFamily: fontFamily,
           color: Colors.white,

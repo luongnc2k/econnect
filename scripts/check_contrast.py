@@ -27,6 +27,40 @@ def load_palette() -> dict[str, str]:
     return colors
 
 
+STATUS = ROOT / "client/lib/core/theme/status_colors.dart"
+
+
+def load_status_tones(palette: dict[str, str]) -> dict[str, dict[str, dict[str, str]]]:
+    """Doc StatusColors.light/dark: {mode: {tone: {fg, container, onContainer}}}."""
+    text = STATUS.read_text(encoding="utf-8")
+
+    def color(expr: str) -> str:
+        expr = expr.strip()
+        m = re.fullmatch(r"Color\(0x([0-9A-Fa-f]{8})\)", expr)
+        if m:
+            return "#" + m.group(1)[2:].upper()
+        return palette[expr.removeprefix("Pallete.")]
+
+    modes: dict[str, dict[str, dict[str, str]]] = {}
+    for mode in ("light", "dark"):
+        block = text.split(f"static const {mode} = StatusColors(", 1)[1].split("\n  );", 1)[0]
+        tones = {}
+        for name, body in re.findall(r"(\w+): StatusTone\((.*?)\n\s*\),", block, re.S):
+            fields = dict(re.findall(r"(\w+): ([^,\n]+),", body))
+            tones[name] = {k: color(v) for k, v in fields.items()}
+        modes[mode] = tones
+    return modes
+
+
+def blend(fg: str, bg: str, alpha: float) -> str:
+    """Mau `fg` voi do mo `alpha` phu len nen `bg`."""
+    out = "#"
+    for i in (1, 3, 5):
+        f, b = int(fg[i : i + 2], 16), int(bg[i : i + 2], 16)
+        out += f"{round(f * alpha + b * (1 - alpha)):02X}"
+    return out
+
+
 def luminance(hex_color: str) -> float:
     rgb = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
     lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
@@ -76,6 +110,24 @@ def main() -> int:
         ("Dark: input border / card", p["darkInputBorder"], p["cardColor"], 3.0),
         ("Dark: input border / background", p["darkInputBorder"], p["backgroundColor"], 3.0),
     ]
+    # Mau trang thai (StatusColors) cho ca hai che do
+    surfaces = {"light": p["whiteColor"], "dark": p["cardColor"]}
+    for mode, tones in load_status_tones(p).items():
+        surface = surfaces[mode]
+        for name, t in tones.items():
+            title = f"{mode.capitalize()}: status {name}"
+            checks += [
+                (f"{title} fg / container (badge)", t["fg"], t["container"], 4.5),
+                (f"{title} onContainer / container (doan chu)", t["onContainer"], t["container"], 4.5),
+                (f"{title} fg / surface (icon, nhan)", t["fg"], surface, 4.5),
+                # The thong bao chua doc: nen fg 9% phu len the, chu chinh o tren
+                (
+                    f"{title} text / unread card (fg 9%)",
+                    p["textPrimary"] if mode == "light" else p["whiteColor"],
+                    blend(t["fg"], surface, 0.09),
+                    4.5,
+                ),
+            ]
     failed = 0
     for label, fg, bg, minimum in checks:
         r = ratio(fg, bg)

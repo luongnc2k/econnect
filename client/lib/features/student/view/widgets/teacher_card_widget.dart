@@ -28,6 +28,7 @@ class TeacherCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
     final displaySubtitle = subtitle.trim().isNotEmpty
         ? subtitle.trim()
@@ -48,9 +49,9 @@ class TeacherCardWidget extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Pallete.cardSurface,
+          color: cs.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Pallete.borderLight),
+          border: Border.all(color: cs.outlineVariant),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,10 +69,10 @@ class TeacherCardWidget extends StatelessWidget {
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: Pallete.textPrimary,
+                            color: cs.onSurface,
                           ),
                         ),
                       ),
@@ -86,9 +87,9 @@ class TeacherCardWidget extends StatelessWidget {
                     displaySubtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Pallete.textSecondary,
+                      color: cs.onSurfaceVariant,
                       height: 1.3,
                     ),
                   ),
@@ -103,34 +104,34 @@ class TeacherCardWidget extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         strings.ratingText(rating),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Pallete.textPrimary,
+                          color: cs.onSurface,
                         ),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         reviewText,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Pallete.textSecondary,
+                          color: cs.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Text(
+                      Text(
                         '·',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Pallete.textSecondary,
+                          color: cs.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         sessionText,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Pallete.textSecondary,
+                          color: cs.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -162,12 +163,13 @@ class _TeacherAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       width: 56,
       height: 56,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Pallete.surfaceMuted,
+        color: cs.surfaceContainerHigh,
       ),
       clipBehavior: Clip.antiAlias,
       child: avatarUrl != null && avatarUrl!.isNotEmpty
@@ -175,9 +177,9 @@ class _TeacherAvatar extends StatelessWidget {
               avatarUrl!,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stack) =>
-                  const Icon(Icons.person, size: 28, color: Pallete.textMuted),
+                  Icon(Icons.person, size: 28, color: cs.onSurfaceVariant),
             )
-          : const Icon(Icons.person, size: 28, color: Pallete.textMuted),
+          : Icon(Icons.person, size: 28, color: cs.onSurfaceVariant),
     );
   }
 }
@@ -189,18 +191,19 @@ class _BadgeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Pallete.textPrimary,
+        color: cs.onSurface,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: Pallete.whiteColor,
+          color: cs.surface,
         ),
       ),
     );
@@ -214,18 +217,19 @@ class _SpecialtyChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Pallete.surfaceMuted,
+        color: cs.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w500,
-          color: Pallete.textEmphasis,
+          color: cs.onSurface,
         ),
       ),
     );

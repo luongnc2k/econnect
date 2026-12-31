@@ -2,7 +2,7 @@ import 'package:client/core/failure/failure.dart';
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/core/router/app_router.dart';
-import 'package:client/core/theme/app_pallete.dart';
+import 'package:client/core/theme/status_colors.dart';
 import 'package:client/features/notifications/model/app_notification.dart';
 import 'package:client/features/notifications/model/notifications_state.dart';
 import 'package:client/features/notifications/viewmodel/notifications_controller.dart';
@@ -1127,47 +1127,41 @@ class _NotificationCard extends StatelessWidget {
     required this.onOpenClassDetail,
   });
 
-  _NotificationVisualStyle _resolveStyle(ColorScheme cs) {
+  _NotificationVisualStyle _resolveStyle(StatusColors status) {
     switch (notification.type) {
       case NotificationFilterKeys.minimumReached:
-        return _NotificationVisualStyle(Icons.groups_rounded, Pallete.success);
+        return _NotificationVisualStyle(Icons.groups_rounded, status.success);
       case NotificationFilterKeys.tutorConfirmed:
-        return _NotificationVisualStyle(
-          Icons.verified_rounded,
-          Pallete.success,
-        );
+        return _NotificationVisualStyle(Icons.verified_rounded, status.success);
       case NotificationFilterKeys.classStartingSoon:
-        return _NotificationVisualStyle(Icons.schedule_rounded, cs.primary);
+        return _NotificationVisualStyle(Icons.schedule_rounded, status.info);
       case NotificationFilterKeys.classCancelled:
-        return _NotificationVisualStyle(Icons.event_busy_rounded, cs.error);
-      case NotificationFilterKeys.refundIssued:
-        return _NotificationVisualStyle(Icons.replay_rounded, Pallete.warning);
-      case NotificationFilterKeys.payoutUpdated:
         return _NotificationVisualStyle(
-          Icons.payments_rounded,
-          Pallete.success,
+          Icons.event_busy_rounded,
+          status.danger,
         );
+      case NotificationFilterKeys.refundIssued:
+        return _NotificationVisualStyle(Icons.replay_rounded, status.warning);
+      case NotificationFilterKeys.payoutUpdated:
+        return _NotificationVisualStyle(Icons.payments_rounded, status.success);
       case NotificationFilterKeys.bookingCancelled:
         return _NotificationVisualStyle(
           Icons.event_busy_rounded,
-          Pallete.warning,
+          status.warning,
         );
       case NotificationFilterKeys.classEndedCheck:
-        return _NotificationVisualStyle(Icons.fact_check_outlined, cs.primary);
+        return _NotificationVisualStyle(Icons.fact_check_outlined, status.info);
       case NotificationFilterKeys.disputeOpened:
         return _NotificationVisualStyle(
           Icons.report_gmailerrorred_rounded,
-          Pallete.warning,
+          status.warning,
         );
       case NotificationFilterKeys.disputeResolved:
-        return _NotificationVisualStyle(
-          Icons.gavel_rounded,
-          Pallete.textEmphasis,
-        );
+        return _NotificationVisualStyle(Icons.gavel_rounded, status.neutral);
       default:
         return _NotificationVisualStyle(
           Icons.notifications_rounded,
-          cs.primary,
+          status.info,
         );
     }
   }
@@ -1176,7 +1170,7 @@ class _NotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
-    final visual = _resolveStyle(cs);
+    final visual = _resolveStyle(context.status);
     final isUnread = !notification.isRead;
 
     return Material(
@@ -1187,11 +1181,13 @@ class _NotificationCard extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: isUnread ? visual.color.withValues(alpha: 0.09) : cs.surface,
+            color: isUnread
+                ? visual.tone.fg.withValues(alpha: 0.09)
+                : cs.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: isUnread
-                  ? visual.color.withValues(alpha: 0.22)
+                  ? visual.tone.fg.withValues(alpha: 0.22)
                   : cs.outlineVariant,
             ),
           ),
@@ -1202,10 +1198,10 @@ class _NotificationCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: visual.color.withValues(alpha: 0.14),
+                  color: visual.tone.container,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(visual.icon, color: visual.color),
+                child: Icon(visual.icon, color: visual.tone.fg),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -1232,7 +1228,7 @@ class _NotificationCard extends StatelessWidget {
                             height: 10,
                             margin: const EdgeInsets.only(top: 6),
                             decoration: BoxDecoration(
-                              color: visual.color,
+                              color: visual.tone.fg,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -1245,7 +1241,7 @@ class _NotificationCard extends StatelessWidget {
                       runSpacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        _TypePill(label: typeLabel, color: visual.color),
+                        _TypePill(label: typeLabel, tone: visual.tone),
                         if (createdAt.isNotEmpty)
                           Text(
                             createdAt,
@@ -1337,22 +1333,22 @@ class _NotificationCard extends StatelessWidget {
 
 class _TypePill extends StatelessWidget {
   final String label;
-  final Color color;
+  final StatusTone tone;
 
-  const _TypePill({required this.label, required this.color});
+  const _TypePill({required this.label, required this.tone});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: tone.container,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: color,
+          color: tone.onContainer,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -1392,7 +1388,7 @@ class _MetaLine extends StatelessWidget {
 
 class _NotificationVisualStyle {
   final IconData icon;
-  final Color color;
+  final StatusTone tone;
 
-  const _NotificationVisualStyle(this.icon, this.color);
+  const _NotificationVisualStyle(this.icon, this.tone);
 }

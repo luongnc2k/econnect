@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:client/core/localization/app_language.dart';
+import 'package:client/core/theme/status_colors.dart';
 import 'package:client/core/providers/current_user_notifier.dart';
 import 'package:client/core/widgets/learning_material_card.dart';
 import 'package:client/features/payments/repositories/payments_remote_repository.dart';
@@ -675,10 +676,7 @@ class _ClassCodeCard extends StatelessWidget {
               children: [
                 Text(
                   strings.text(en: 'Class code', vi: 'Mã lớp học'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: cs.onPrimaryContainer.withValues(alpha: 0.7),
-                  ),
+                  style: TextStyle(fontSize: 12, color: cs.onPrimaryContainer),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -781,9 +779,7 @@ class _CancelClassCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               height: 1.5,
-              color: isCancelled
-                  ? cs.onErrorContainer.withValues(alpha: 0.85)
-                  : cs.onSurfaceVariant,
+              color: isCancelled ? cs.onErrorContainer : cs.onSurfaceVariant,
             ),
           ),
           if (!isCancelled) ...[
@@ -826,14 +822,14 @@ class _StudentTile extends StatelessWidget {
 
   const _StudentTile({required this.student, required this.cs});
 
-  Color _statusColor() {
+  Color _statusColor(StatusColors tones) {
     switch (student.status) {
       case 'confirmed':
-        return Colors.green;
+        return tones.success.fg;
       case 'completed':
-        return Colors.blue;
+        return tones.info.fg;
       case 'no_show':
-        return Colors.orange;
+        return tones.warning.fg;
       default:
         return cs.onSurfaceVariant;
     }
@@ -883,7 +879,7 @@ class _StudentTile extends StatelessWidget {
                   _localizedStatusLabel(student.status, strings),
                   style: TextStyle(
                     fontSize: 12,
-                    color: _statusColor(),
+                    color: _statusColor(context.status),
                     fontWeight: FontWeight.w500,
                   ),
                 ),

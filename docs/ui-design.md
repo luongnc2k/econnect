@@ -22,16 +22,22 @@ Nền vuông bo góc navy `#13233A`, chữ **e** trắng trong vòng kết nối
 | `onPrimary` | `#FFFFFF` | `#0F1B2D` | Chữ trên nút chính |
 | `primaryContainer` | `#EEF3FD` | `#22344F` | Tag chủ đề, nền chọn nhẹ |
 | `navy` / `tertiary` | `#13233A` | `#22344F` | Banner nổi bật, chip đang chọn |
-| `success` / nền | `#2F7D3E` / `#EAF6E7` | | Trạng thái tốt (đủ học viên, đã thanh toán) |
-| `warning` / nền | `#B45309` / `#FEF3E2` | | Sắp hết chỗ, đang tuyển, hoàn tiền |
-| `danger` | `#C2353B` | `#F2777B` | Lỗi, hủy, đăng xuất |
+| `success` chữ / nền / chữ dài | `#2F7D3E` / `#EAF6E7` / `#1F5129` | `#7DD78C` / `#183A2A` / `#B5EDBD` | Trạng thái tốt (đủ học viên, đã thanh toán) |
+| `warning` chữ / nền / chữ dài | `#B45309` / `#FEF3E2` / `#7A3A06` | `#F4B266` / `#3D2A12` / `#FFDDAF` | Sắp hết chỗ, thiếu sĩ số tối thiểu, hoàn tiền |
+| `danger` chữ / nền / chữ dài | `#C2353B` / `#FDECEC` / `#8E1F24` | `#F2777B` / `#4A1C22` / `#FFD9DB` | Lỗi, hủy, đăng xuất |
+| `neutral` (lớp đã đủ) | `#13233A` / `#E8EDF5` | `#C9D6E8` / `#2A3B55` | Nhãn trung tính |
 | Nền | `#F5F7FB` | `#0F1B2D` | Scaffold |
 | Bề mặt (thẻ) | `#FFFFFF` | `#18273D` | Card, ô nhập |
 | Chữ chính / phụ / mờ | `#0F1B2D` / `#5F6B7C` / `#667181` | `#FFFFFF` / `#A7B3C4` | |
 | Viền thẻ (trang trí) | `#E4E9F0` | `#2A3B55` | Không yêu cầu tương phản |
 | Viền ô nhập | `#848FA0` | `#62738C` | ≥ 3:1 (WCAG 1.4.11) |
 
-Quy tắc: dùng `Theme.of(context).colorScheme` thay cho mã màu cứng; mọi màu mới phải thêm vào `scripts/check_contrast.py`.
+Quy tắc:
+- Dùng `Theme.of(context).colorScheme` thay cho mã màu cứng. Màu trạng thái lấy từ `context.status.success|warning|danger|info|neutral` (`core/theme/status_colors.dart`), mỗi loại có `fg` (icon, nhãn ngắn), `container` (nền) và `onContainer` (đoạn chữ dài trên nền đó), đổi theo chế độ sáng/tối.
+- Không dùng `Pallete.success`, `Pallete.warning`, `Pallete.navy`, `Pallete.textPrimary`... trực tiếp trong widget: đó là màu của chế độ sáng, sang chế độ tối sẽ thành chữ tối trên nền tối hoặc khối sáng chói.
+- Nhãn/pill dùng nền đặc `container`, không pha trong suốt màu chữ (nền pha 12% làm chữ cam/xanh lá tụt dưới 4,5:1).
+- Ô chứa chữ dài (địa chỉ, ghi chú) phải giãn theo nội dung, không khóa tỉ lệ khung, để không tràn khi phóng chữ 200%.
+- Mọi màu mới phải thêm vào `scripts/check_contrast.py` (script tự đọc `status_colors.dart`).
 
 ## 4. Chữ, khoảng cách, thành phần
 - **Font:** Be Vietnam Pro (Regular 400, Medium 500, SemiBold 600, Bold 700), giấy phép SIL OFL.
@@ -55,6 +61,8 @@ Quy tắc: dùng `Theme.of(context).colorScheme` thay cho mã màu cứng; mọi
 | 4.1.2 Tên, vai trò | `tooltip` cho nút chỉ có icon; `Semantics` cho thẻ chọn | Review, TalkBack/VoiceOver |
 
 Còn hạn chế: ô tìm kiếm và header dính có chiều cao cố định, có thể cắt chữ khi phóng 200%.
+
+Rà soát 31/12/2026: chụp các màn ở cả hai chế độ. Đã sửa ở chế độ tối: khung sĩ số tối thiểu (chữ trắng trên nền cam nhạt), chip chủ đề đang chọn (navy trên nền navy, 1,09:1), nhãn trạng thái/thông báo màu cam, xanh lá (≈3:1), thẻ giảng viên nền trắng, chữ xám cố định ở hồ sơ. Ở cả hai chế độ: ô thông tin chi tiết lớp tràn chữ và nhãn cỡ 10px (nay 12px), link "Xem tất cả" đổi sang màu nhấn.
 
 ## 6. Chế độ sáng/tối
 Mặc định theo hệ thống (`ThemeMode.system`); nút chuyển ở header trang chủ; lựa chọn lưu ở `SharedPreferences` khóa `theme_mode`. Chế độ tối dùng nền navy, không dùng đen tuyệt đối; màu nhấn sáng hơn và chữ trên nút chính là navy.

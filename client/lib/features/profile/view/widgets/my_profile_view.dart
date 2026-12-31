@@ -357,7 +357,7 @@ class _MyProfileViewState extends ConsumerState<MyProfileView> {
             Text(
               state.errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.red),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
           const SizedBox(height: 24),

@@ -36,8 +36,8 @@ class SectionHeaderWidget extends StatelessWidget {
                 actionText!,
                 style: TextStyle(
                   fontSize: 14,
-                  color: onSurface.withValues(alpha: 0.6),
-                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

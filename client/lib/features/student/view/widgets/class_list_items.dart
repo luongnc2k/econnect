@@ -1,5 +1,6 @@
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/theme/app_pallete.dart';
+import 'package:client/core/theme/status_colors.dart';
 import 'package:client/features/student/model/class_browse_query.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/model/class_session_mapper.dart';
@@ -143,14 +144,13 @@ class ClassSeatBadge extends StatelessWidget {
     late final IconData icon;
     late final String label;
     late final String semantics;
-    late final Color fg;
-    late final Color bg;
+    late final StatusTone tone;
+    final status = context.status;
     if (session.isRegistered) {
       icon = Icons.check_rounded;
       label = strings.text(en: 'Registered', vi: 'Đã đăng ký');
       semantics = label;
-      fg = Pallete.success;
-      bg = Pallete.successSoft;
+      tone = status.success;
     } else if (current == null || max == null) {
       return const SizedBox.shrink();
     } else if (session.isFull) {
@@ -160,8 +160,7 @@ class ClassSeatBadge extends StatelessWidget {
         en: 'Class full, $current of $max students',
         vi: 'Lớp đã đủ, $current trên $max học viên',
       );
-      fg = Pallete.navy;
-      bg = const Color(0xFFE8EDF5);
+      tone = status.neutral;
     } else if (session.studentsNeededForMinimum > 0) {
       final min = session.minParticipants!;
       icon = Icons.hourglass_top_rounded;
@@ -173,8 +172,7 @@ class ClassSeatBadge extends StatelessWidget {
         en: '$current of $max students, needs at least $min to run',
         vi: '$current trên $max học viên, cần tối thiểu $min để mở lớp',
       );
-      fg = Pallete.warning;
-      bg = Pallete.warningSoft;
+      tone = status.warning;
     } else {
       final nearlyFull = (session.seatsLeft ?? 99) <= 2;
       icon = Icons.groups_outlined;
@@ -186,8 +184,7 @@ class ClassSeatBadge extends StatelessWidget {
         en: '$current of $max students registered',
         vi: '$current trên $max học viên đã đăng ký',
       );
-      fg = nearlyFull ? Pallete.warning : Pallete.success;
-      bg = nearlyFull ? Pallete.warningSoft : Pallete.successSoft;
+      tone = nearlyFull ? status.warning : status.success;
     }
     return Semantics(
       label: semantics,
@@ -195,20 +192,20 @@ class ClassSeatBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: bg,
+          color: tone.container,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: fg),
+            Icon(icon, size: 13, color: tone.fg),
             const SizedBox(width: 4),
             Text(
               label,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: fg,
+                color: tone.fg,
               ),
             ),
           ],

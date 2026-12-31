@@ -4,11 +4,7 @@ class ProfileInfoCard extends StatelessWidget {
   final String title;
   final List<ProfileInfoItem> items;
 
-  const ProfileInfoCard({
-    super.key,
-    required this.title,
-    required this.items,
-  });
+  const ProfileInfoCard({super.key, required this.title, required this.items});
 
   @override
   Widget build(BuildContext context) {
@@ -23,8 +19,8 @@ class ProfileInfoCard extends StatelessWidget {
                   child: Text(
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
@@ -40,7 +36,9 @@ class ProfileInfoCard extends StatelessWidget {
                       flex: 4,
                       child: Text(
                         item.label,
-                        style: const TextStyle(color: Colors.grey),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -66,8 +64,5 @@ class ProfileInfoItem {
   final String label;
   final String value;
 
-  const ProfileInfoItem({
-    required this.label,
-    required this.value,
-  });
+  const ProfileInfoItem({required this.label, required this.value});
 }

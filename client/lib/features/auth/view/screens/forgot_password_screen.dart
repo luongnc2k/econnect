@@ -126,8 +126,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             Text(
               _codeSent
                   ? strings.text(
-                      en: 'Enter the 6-digit code sent to your email and choose a new password.',
-                      vi: 'Nhập mã 6 số đã gửi tới email và đặt mật khẩu mới.',
+                      en: 'Enter the 6-digit code sent to your email and choose a new password. Check the Spam folder if you cannot find it.',
+                      vi: 'Nhập mã 6 số đã gửi tới email và đặt mật khẩu mới. Không thấy thư thì kiểm tra mục Thư rác (Spam).',
                     )
                   : strings.text(
                       en: 'Enter your account email. We will send a 6-digit code to reset your password.',

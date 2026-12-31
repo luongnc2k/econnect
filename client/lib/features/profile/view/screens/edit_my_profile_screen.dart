@@ -456,7 +456,9 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -1014,7 +1016,8 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
               : IconButton(
                   tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   icon: const Icon(Icons.close),
-                  onPressed: () => context.go(AppRoutes.homeForRole(profile.role)),
+                  onPressed: () =>
+                      context.go(AppRoutes.homeForRole(profile.role)),
                 ),
           title: Text(
             widget.requireBankSetup
@@ -1799,9 +1802,9 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
               const SizedBox(height: 6),
               Text(
                 subtitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: Colors.grey[700]),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
             const SizedBox(height: 12),

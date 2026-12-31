@@ -1,5 +1,5 @@
 import 'package:client/core/localization/app_language.dart';
-import 'package:client/core/theme/app_pallete.dart';
+import 'package:client/core/theme/status_colors.dart';
 import 'package:client/features/student/model/student_complaint_status.dart';
 import 'package:client/features/student/view/widgets/class_list_items.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +32,7 @@ class ClassComplaintCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final badge = _badge();
+    final badge = _badge(context.status);
 
     return Container(
       width: double.infinity,
@@ -64,12 +64,20 @@ class ClassComplaintCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             _description(),
-            style: TextStyle(fontSize: 13, height: 1.45, color: cs.onSurfaceVariant),
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.45,
+              color: cs.onSurfaceVariant,
+            ),
           ),
-          if (status.reason != null && status.status != StudentComplaintStatus.none) ...[
+          if (status.reason != null &&
+              status.status != StudentComplaintStatus.none) ...[
             const SizedBox(height: 12),
             _QuoteBlock(
-              label: strings.text(en: 'Your complaint', vi: 'Nội dung khiếu nại'),
+              label: strings.text(
+                en: 'Your complaint',
+                vi: 'Nội dung khiếu nại',
+              ),
               text: status.reason!,
               meta: _openedMeta(),
             ),
@@ -77,9 +85,14 @@ class ClassComplaintCard extends StatelessWidget {
           if (status.isResolved && status.resolutionNote != null) ...[
             const SizedBox(height: 10),
             _QuoteBlock(
-              label: strings.text(en: 'EConnect response', vi: 'Phản hồi của EConnect'),
+              label: strings.text(
+                en: 'EConnect response',
+                vi: 'Phản hồi của EConnect',
+              ),
               text: status.resolutionNote!,
-              meta: status.resolvedAt == null ? null : classDayTimeLabel(status.resolvedAt!, strings),
+              meta: status.resolvedAt == null
+                  ? null
+                  : classDayTimeLabel(status.resolvedAt!, strings),
             ),
           ],
           const SizedBox(height: 14),
@@ -96,7 +109,9 @@ class ClassComplaintCard extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.edit_note_rounded),
-                label: Text(strings.text(en: 'Submit a complaint', vi: 'Gửi khiếu nại')),
+                label: Text(
+                  strings.text(en: 'Submit a complaint', vi: 'Gửi khiếu nại'),
+                ),
               ),
             ),
           if (status.canComplain) const SizedBox(height: 4),
@@ -119,10 +134,22 @@ class ClassComplaintCard extends StatelessWidget {
   }
 
   String _title() => switch (status.status) {
-    StudentComplaintStatus.open => strings.text(en: 'Complaint under review', vi: 'Khiếu nại đang được xử lý'),
-    StudentComplaintStatus.resolvedValid => strings.text(en: 'Complaint accepted', vi: 'Khiếu nại được chấp nhận'),
-    StudentComplaintStatus.resolvedRejected => strings.text(en: 'Complaint not accepted', vi: 'Khiếu nại không được chấp nhận'),
-    _ => strings.text(en: 'Problem with this class?', vi: 'Buổi học có vấn đề?'),
+    StudentComplaintStatus.open => strings.text(
+      en: 'Complaint under review',
+      vi: 'Khiếu nại đang được xử lý',
+    ),
+    StudentComplaintStatus.resolvedValid => strings.text(
+      en: 'Complaint accepted',
+      vi: 'Khiếu nại được chấp nhận',
+    ),
+    StudentComplaintStatus.resolvedRejected => strings.text(
+      en: 'Complaint not accepted',
+      vi: 'Khiếu nại không được chấp nhận',
+    ),
+    _ => strings.text(
+      en: 'Problem with this class?',
+      vi: 'Buổi học có vấn đề?',
+    ),
   };
 
   String _description() {
@@ -144,7 +171,9 @@ class ClassComplaintCard extends StatelessWidget {
         );
       default:
         final deadline = status.deadline;
-        final until = deadline == null ? '' : classDayTimeLabel(deadline, strings);
+        final until = deadline == null
+            ? ''
+            : classDayTimeLabel(deadline, strings);
         return strings.text(
           en: 'If the tutor was absent, late or the class did not match its description, you can complain until $until. The tutor payout is held until EConnect verifies it.',
           vi: 'Nếu gia sư vắng mặt, đến muộn hoặc buổi học không đúng mô tả, bạn có thể khiếu nại đến $until. Khoản chi trả cho gia sư sẽ được tạm giữ đến khi EConnect xác minh.',
@@ -156,23 +185,39 @@ class ClassComplaintCard extends StatelessWidget {
     final openedAt = status.openedAt;
     final parts = <String>[
       if (openedAt != null) classDayTimeLabel(openedAt, strings),
-      if (status.openedByAdmin) strings.text(en: 'recorded via hotline', vi: 'ghi nhận qua hotline'),
+      if (status.openedByAdmin)
+        strings.text(en: 'recorded via hotline', vi: 'ghi nhận qua hotline'),
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  Widget? _badge() {
+  Widget? _badge(StatusColors tones) {
     final (String label, Color fg, Color bg)? spec = switch (status.status) {
-      StudentComplaintStatus.open => (strings.text(en: 'Reviewing', vi: 'Đang xử lý'), Pallete.warning, Pallete.warningSoft),
-      StudentComplaintStatus.resolvedValid => (strings.text(en: 'Refunded', vi: 'Hoàn tiền'), Pallete.success, Pallete.successSoft),
-      StudentComplaintStatus.resolvedRejected => (strings.text(en: 'Rejected', vi: 'Từ chối'), Pallete.danger, Pallete.surfaceMuted),
+      StudentComplaintStatus.open => (
+        strings.text(en: 'Reviewing', vi: 'Đang xử lý'),
+        tones.warning.fg,
+        tones.warning.container,
+      ),
+      StudentComplaintStatus.resolvedValid => (
+        strings.text(en: 'Refunded', vi: 'Hoàn tiền'),
+        tones.success.fg,
+        tones.success.container,
+      ),
+      StudentComplaintStatus.resolvedRejected => (
+        strings.text(en: 'Rejected', vi: 'Từ chối'),
+        tones.danger.fg,
+        tones.danger.container,
+      ),
       _ => null,
     };
     if (spec == null) return null;
     final (label, fg, bg) = spec;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: Text(
         label,
         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
@@ -204,13 +249,23 @@ class _QuoteBlock extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 4),
-          Text(text, style: TextStyle(fontSize: 14, height: 1.4, color: cs.onSurface)),
+          Text(
+            text,
+            style: TextStyle(fontSize: 14, height: 1.4, color: cs.onSurface),
+          ),
           if (meta != null) ...[
             const SizedBox(height: 6),
-            Text(meta!, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+            Text(
+              meta!,
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
           ],
         ],
       ),
@@ -255,14 +310,21 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
     final canSubmit = reason.isNotEmpty && _confirmed;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             strings.text(en: 'Submit a complaint', vi: 'Gửi khiếu nại'),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(
@@ -270,7 +332,11 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
               en: 'Describe what happened. EConnect will contact you and the tutor to verify.',
               vi: 'Mô tả điều đã xảy ra. EConnect sẽ liên hệ bạn và gia sư để xác minh.',
             ),
-            style: TextStyle(fontSize: 13, height: 1.4, color: cs.onSurfaceVariant),
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: cs.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 14),
           TextField(
@@ -309,8 +375,12 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
             width: double.infinity,
             child: FilledButton(
               key: complaintSubmitKey,
-              onPressed: canSubmit ? () => Navigator.of(context).pop(reason) : null,
-              child: Text(strings.text(en: 'Send complaint', vi: 'Gửi khiếu nại')),
+              onPressed: canSubmit
+                  ? () => Navigator.of(context).pop(reason)
+                  : null,
+              child: Text(
+                strings.text(en: 'Send complaint', vi: 'Gửi khiếu nại'),
+              ),
             ),
           ),
         ],

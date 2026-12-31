@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:client/core/failure/failure.dart';
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/providers/current_user_notifier.dart';
+import 'package:client/core/theme/status_colors.dart';
 import 'package:client/features/payments/model/payment_transaction_status.dart';
 import 'package:client/features/payments/repositories/payments_remote_repository.dart';
 import 'package:client/features/search/view/screens/class_search_screen.dart';
@@ -209,7 +210,7 @@ class _PaymentReturnScreenState extends ConsumerState<PaymentReturnScreen> {
                         : Icons.payments_rounded,
                     size: 56,
                     color: transaction?.isSuccessLike == true
-                        ? Colors.green
+                        ? context.status.success.fg
                         : colorScheme.primary,
                   ),
                   const SizedBox(height: 16),
@@ -228,10 +229,12 @@ class _PaymentReturnScreenState extends ConsumerState<PaymentReturnScreen> {
                   if (transaction?.isRefundedBecauseClassFull == true)
                     Text(
                       strings.text(
-                        en: 'While you were paying, the class reached its maximum size. '
+                        en:
+                            'While you were paying, the class reached its maximum size. '
                             'You were not added and your payment is being refunded in full '
                             'to your bank account. We will notify you when it arrives.',
-                        vi: 'Trong lúc bạn thanh toán, lớp đã đủ số học viên tối đa. '
+                        vi:
+                            'Trong lúc bạn thanh toán, lớp đã đủ số học viên tối đa. '
                             'Bạn chưa được thêm vào lớp và tiền đang được hoàn đầy đủ về '
                             'tài khoản ngân hàng của bạn. Bạn sẽ nhận thông báo khi tiền về.',
                       ),

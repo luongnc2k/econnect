@@ -1,5 +1,5 @@
 import 'package:client/core/localization/app_language.dart';
-import 'package:client/core/theme/app_pallete.dart';
+import 'package:client/core/theme/status_colors.dart';
 import 'package:flutter/material.dart';
 
 class ClassDetailTeacherCard extends StatelessWidget {
@@ -36,15 +36,15 @@ class ClassDetailTeacherCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 20,
-              backgroundColor: Pallete.successSoft,
+              backgroundColor: context.status.success.container,
               backgroundImage: avatarUrl != null && avatarUrl!.isNotEmpty
                   ? NetworkImage(avatarUrl!)
                   : null,
               child: avatarUrl == null || avatarUrl!.isEmpty
                   ? Text(
                       initial,
-                      style: const TextStyle(
-                        color: Pallete.success,
+                      style: TextStyle(
+                        color: context.status.success.fg,
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                       ),

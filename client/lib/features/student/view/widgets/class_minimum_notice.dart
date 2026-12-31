@@ -1,5 +1,5 @@
 import 'package:client/core/localization/app_language.dart';
-import 'package:client/core/theme/app_pallete.dart';
+import 'package:client/core/theme/status_colors.dart';
 import 'package:client/features/student/model/class_session.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -67,13 +67,12 @@ class ClassMinimumNotice extends StatelessWidget {
                 'lớp tự hủy và bạn được hoàn 100% học phí.',
           );
 
-    final fg = reached ? Pallete.success : Pallete.warning;
-    final bg = reached ? Pallete.successSoft : Pallete.warningSoft;
+    final tone = reached ? context.status.success : context.status.warning;
     return Container(
       key: classMinimumNoticeKey,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: bg,
+        color: tone.container,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -82,13 +81,17 @@ class ClassMinimumNotice extends StatelessWidget {
           Icon(
             reached ? Icons.check_circle_outline : Icons.hourglass_top_rounded,
             size: 20,
-            color: fg,
+            color: tone.fg,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 13, height: 1.45),
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.45,
+                color: tone.onContainer,
+              ),
             ),
           ),
         ],

@@ -79,21 +79,32 @@ class ClassDetailInfoGrid extends StatelessWidget {
       ),
     ];
 
+    // Hang tu gian theo noi dung (khong co dinh ti le) de dia chi dai hoac
+    // chu phong to 200% khong bi tran o.
     return LayoutBuilder(
       builder: (context, constraints) {
         final cols = constraints.maxWidth >= 480 ? 3 : 2;
-        final ratio = cols == 3 ? 2.25 : 1.9;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            childAspectRatio: ratio,
-          ),
-          itemCount: items.length,
-          itemBuilder: (context, i) => _InfoCell(item: items[i]),
+        return Column(
+          children: [
+            for (var start = 0; start < items.length; start += cols) ...[
+              if (start > 0) const SizedBox(height: 8),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var c = 0; c < cols; c++) ...[
+                      if (c > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: start + c < items.length
+                            ? _InfoCell(item: items[start + c])
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
         );
       },
     );
@@ -130,43 +141,43 @@ class _InfoCell extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
     final child = Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(item.icon, size: 12, color: cs.onSurfaceVariant),
-              const SizedBox(width: 3),
+              Icon(item.icon, size: 14, color: cs.onSurfaceVariant),
+              const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   item.label,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: cs.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
               if (item.copyable)
-                Icon(Icons.content_copy_rounded, size: 12, color: cs.primary),
+                Icon(Icons.content_copy_rounded, size: 14, color: cs.primary),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
             item.value,
             maxLines: item.valueMaxLines,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               color: cs.onSurface,
-              height: 1.2,
+              height: 1.25,
             ),
           ),
           if (item.supportingText != null) ...[
@@ -176,7 +187,7 @@ class _InfoCell extends StatelessWidget {
               maxLines: item.supportingTextMaxLines,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: cs.onSurfaceVariant,
                 fontWeight: FontWeight.w500,
                 height: 1.3,
