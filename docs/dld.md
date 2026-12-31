@@ -90,6 +90,8 @@ Vai trò: `-` công khai, `U` mọi người dùng đăng nhập, `S` học viê
 | GET | `/notifications/unread-count` | U | Số chưa đọc | FR-NOTI-02 |
 | POST | `/notifications/{id}/read` | U | Đánh dấu đã đọc | FR-NOTI-01 |
 | DELETE | `/notifications` | U | Xóa tất cả của tôi | FR-NOTI-01 |
+| POST | `/notifications/delete` | U | Xóa các thông báo đã chọn (`{ids}`, 1–200 id; id của người khác bị bỏ qua) | FR-NOTI-01 |
+| DELETE | `/notifications/{id}` | U | Xóa một thông báo (404 nếu không phải của tôi) | FR-NOTI-01 |
 | WS | `/notifications/ws?token=` | U | Sự kiện `notifications_changed`, `heartbeat` | FR-NOTI-02 |
 | POST | `/notifications/push-tokens` · `/push-tokens/unregister` | U | Đăng ký/hủy token FCM | FR-NOTI-03 |
 | GET | `/locations` | U | Địa điểm học đang hoạt động | FR-CLS-01 |

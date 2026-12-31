@@ -195,6 +195,29 @@ class NotificationsRemoteRepository {
     }
   }
 
+  /// Xoa cac thong bao duoc chon (mot hoac nhieu), tra ve so thong bao da xoa.
+  Future<Either<AppFailure, int>> deleteSelected({
+    required String token,
+    required List<String> ids,
+  }) async {
+    try {
+      final uri = Uri.parse('${ServerConstant.serverURL}/notifications/delete');
+      final response = await http.post(
+        uri,
+        headers: {'x-auth-token': token, 'Content-Type': 'application/json'},
+        body: jsonEncode({'ids': ids}),
+      );
+      if (response.statusCode != 200) {
+        return Left(_decodeFailure(response));
+      }
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return Right((body['deleted_count'] as num?)?.toInt() ?? 0);
+    } catch (e) {
+      return Left(AppFailure(e.toString()));
+    }
+  }
+
   Future<Either<AppFailure, TutorTeachingConfirmationResult>> confirmTeaching({
     required String token,
     required String classId,

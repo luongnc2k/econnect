@@ -10,8 +10,48 @@ import 'package:client/features/student/model/class_session.dart';
 import 'package:client/features/student/repositories/student_remote_repository.dart';
 import 'package:fpdart/fpdart.dart' show Left, Right;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+const notificationDeleteSelectedKey = Key('notifications-delete-selected');
+const notificationStartSelectionKey = Key('notifications-start-selection');
+const notificationSelectAllKey = Key('notifications-select-all');
+
+/// Che do chon nhieu thong bao de xoa; chi ton tai khi man hinh dang mo.
+class NotificationSelection {
+  final bool active;
+  final Set<String> ids;
+
+  const NotificationSelection({this.active = false, this.ids = const {}});
+}
+
+class NotificationSelectionNotifier extends Notifier<NotificationSelection> {
+  @override
+  NotificationSelection build() => const NotificationSelection();
+
+  void start([String? id]) =>
+      state = NotificationSelection(active: true, ids: {?id});
+
+  void toggle(String id) {
+    final ids = {...state.ids};
+    if (!ids.remove(id)) {
+      ids.add(id);
+    }
+    state = NotificationSelection(active: true, ids: ids);
+  }
+
+  void setAll(Iterable<String> ids) =>
+      state = NotificationSelection(active: true, ids: ids.toSet());
+
+  void exit() => state = const NotificationSelection();
+}
+
+final notificationSelectionProvider =
+    NotifierProvider.autoDispose<
+      NotificationSelectionNotifier,
+      NotificationSelection
+    >(NotificationSelectionNotifier.new);
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -300,7 +340,7 @@ class NotificationsScreen extends ConsumerWidget {
       ),
       NotificationFilterKeys.tutorConfirmed => strings.text(
         en: 'Tutor confirmed teaching',
-        vi: 'Tutor đã xác nhận dạy',
+        vi: 'Gia sư đã xác nhận dạy',
       ),
       NotificationFilterKeys.classStartingSoon => strings.text(
         en: 'Class starts within 1 hour',
@@ -322,7 +362,7 @@ class NotificationsScreen extends ConsumerWidget {
               ),
       NotificationFilterKeys.payoutUpdated => strings.text(
         en: 'Payout status updated',
-        vi: 'Trạng thái payout đã thay đổi',
+        vi: 'Trạng thái chi trả đã thay đổi',
       ),
       NotificationFilterKeys.disputeResolved => strings.text(
         en: 'Dispute resolved',
@@ -489,6 +529,100 @@ class NotificationsScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _confirmDeleteSelected(
+    BuildContext context,
+    WidgetRef ref,
+    Set<String> ids,
+  ) async {
+    if (ids.isEmpty) {
+      return;
+    }
+    final strings = ref.read(appStringsProvider);
+    final count = ids.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final cs = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: Text(
+            strings.text(
+              en: 'Delete $count notification${count == 1 ? '' : 's'}?',
+              vi: 'Xóa $count thông báo đã chọn?',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(strings.text(en: 'Cancel', vi: 'Hủy')),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: cs.error,
+                foregroundColor: cs.onError,
+              ),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: Text(strings.text(en: 'Delete', vi: 'Xóa')),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    final failure = await ref
+        .read(notificationsControllerProvider.notifier)
+        .deleteNotifications(ids);
+    if (!context.mounted) {
+      return;
+    }
+    if (failure == null) {
+      ref.read(notificationSelectionProvider.notifier).exit();
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            failure?.message ??
+                strings.text(
+                  en: 'Deleted $count notification${count == 1 ? '' : 's'}.',
+                  vi: 'Đã xóa $count thông báo.',
+                ),
+          ),
+        ),
+      );
+  }
+
+  /// Vuot de xoa mot thong bao; tra ve true khi server da xoa.
+  Future<bool> _deleteOne(
+    BuildContext context,
+    WidgetRef ref,
+    AppNotification notification,
+  ) async {
+    final strings = ref.read(appStringsProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = await ref
+        .read(notificationsControllerProvider.notifier)
+        .deleteNotifications({notification.id});
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            failure?.message ??
+                strings.text(
+                  en: 'Notification deleted.',
+                  vi: 'Đã xóa thông báo.',
+                ),
+          ),
+        ),
+      );
+    return failure == null;
+  }
+
   Future<void> _confirmDeleteAll(
     BuildContext context,
     WidgetRef ref,
@@ -565,168 +699,333 @@ class NotificationsScreen extends ConsumerWidget {
     final state = ref.watch(notificationsControllerProvider);
     final strings = ref.watch(appStringsProvider);
     final controller = ref.read(notificationsControllerProvider.notifier);
+    final selection = ref.watch(notificationSelectionProvider);
+    final selectionController = ref.read(
+      notificationSelectionProvider.notifier,
+    );
+    final visibleIds = state.notifications.map((item) => item.id).toSet();
+    final selectedIds = selection.ids.intersection(visibleIds);
+    final allSelected =
+        visibleIds.isNotEmpty && selectedIds.length == visibleIds.length;
     final groupedNotifications = _groupNotifications(
       state.notifications,
       state.groupingMode,
       strings,
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.text(en: 'Notifications', vi: 'Thông báo')),
-        actions: [
-          IconButton(
-            onPressed: () => controller.refresh(),
-            tooltip: strings.text(en: 'Refresh', vi: 'Làm mới'),
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          IconButton(
-            onPressed: state.isDeletingAll
-                ? null
-                : () => _confirmDeleteAll(context, ref, state),
-            tooltip: strings.text(
-              en: 'Delete all notifications',
-              vi: 'Xóa tất cả thông báo',
-            ),
-            icon: state.isDeletingAll
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.delete_sweep_rounded),
-          ),
-          IconButton(
-            onPressed: () => _showControlsSheet(context, ref, state),
-            tooltip: strings.text(
-              en: 'Filters and grouping',
-              vi: 'Bộ lọc và nhóm',
-            ),
-            icon: const Icon(Icons.tune_rounded),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => controller.refresh(),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            children: [
-              _InboxSummaryCard(
-                unreadCount: state.unreadCount,
-                activeFilterLabel: _optionLabel(
-                  _filters,
-                  state.selectedFilterKey,
-                  strings,
+    return PopScope(
+      canPop: !selection.active,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          selectionController.exit();
+        }
+      },
+      child: Scaffold(
+        appBar: selection.active
+            ? AppBar(
+                leading: IconButton(
+                  onPressed: selectionController.exit,
+                  tooltip: strings.text(en: 'Cancel selection', vi: 'Bỏ chọn'),
+                  icon: const Icon(Icons.close_rounded),
                 ),
-                groupingLabel: _optionLabel(
-                  _groupings,
-                  state.groupingMode,
-                  strings,
-                ),
-                hydratedFromCache: state.hydratedFromCache,
-                liveConnected: state.liveConnected,
-                hasActiveFilter:
-                    state.selectedFilterKey != NotificationFilterKeys.all,
-                onClearFilter:
-                    state.selectedFilterKey == NotificationFilterKeys.all
-                    ? null
-                    : () => controller.setFilter(NotificationFilterKeys.all),
-                onOpenControls: () => _showControlsSheet(context, ref, state),
-              ),
-              if (state.error != null && state.notifications.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _InlineMessage(
-                  icon: Icons.error_outline_rounded,
-                  message: state.error!,
-                  error: true,
-                ),
-              ],
-              if (state.isLoading && state.notifications.isEmpty) ...[
-                const SizedBox(height: 56),
-                const Center(child: CircularProgressIndicator()),
-              ] else if (state.error != null &&
-                  state.notifications.isEmpty) ...[
-                const SizedBox(height: 56),
-                _EmptyState(
-                  message: state.error!,
-                  actionLabel: strings.text(en: 'Try again', vi: 'Thử tải lại'),
-                  onPressed: controller.refresh,
-                ),
-              ] else if (state.notifications.isEmpty) ...[
-                const SizedBox(height: 56),
-                _EmptyState(
-                  message: strings.text(
-                    en: 'No notifications for the current filter.',
-                    vi: 'Chưa có thông báo nào cho bộ lọc hiện tại.',
+                title: Text(
+                  strings.text(
+                    en: '${selectedIds.length} selected',
+                    vi: 'Đã chọn ${selectedIds.length}',
                   ),
                 ),
-              ] else ...[
-                const SizedBox(height: 18),
-                for (final entry in groupedNotifications.entries) ...[
-                  _SectionHeader(label: entry.key, count: entry.value.length),
-                  const SizedBox(height: 10),
-                  for (final notification in entry.value) ...[
-                    _NotificationCard(
-                      notification: notification,
-                      typeLabel: _notificationTypeLabel(notification, strings),
-                      displayTitle: _notificationTitle(notification, strings),
-                      displayBody: _notificationBody(notification, strings),
-                      createdAt: _formatRelativeTime(
-                        notification.createdAt,
-                        strings,
-                      ),
-                      classStartAt: _formatDate(notification.classStartTime),
-                      canConfirmTeaching:
-                          user?.role == 'teacher' &&
-                          notification.canConfirmTeaching &&
-                          !controller.isClassConfirmedLocally(
-                            notification.classId,
-                          ),
-                      canOpenClassDetail:
-                          (user?.role == 'student' ||
-                              user?.role == 'teacher') &&
-                          (notification.classCode?.isNotEmpty ?? false),
-                      openClassLabel:
-                          notification.type ==
-                              NotificationFilterKeys.classEndedCheck
-                          ? strings.text(
-                              en: 'Open class / report a problem',
-                              vi: 'Mở lớp / gửi khiếu nại',
-                            )
-                          : user?.role == 'teacher'
-                          ? strings.text(
-                              en: 'Open class details',
-                              vi: 'Mở chi tiết lớp',
-                            )
-                          : strings.text(en: 'Open class', vi: 'Mở lớp học'),
-                      isBusy: state.actionNotificationId == notification.id,
-                      onTap: () => _handleNotificationTap(ref, notification),
-                      onConfirmTeaching: () =>
-                          _handleConfirmTeaching(context, ref, notification),
-                      onOpenClassDetail: () =>
-                          _openLinkedClass(context, ref, notification),
+                actions: [
+                  IconButton(
+                    key: notificationSelectAllKey,
+                    onPressed: () => allSelected
+                        ? selectionController.setAll(const [])
+                        : selectionController.setAll(visibleIds),
+                    tooltip: allSelected
+                        ? strings.text(en: 'Deselect all', vi: 'Bỏ chọn tất cả')
+                        : strings.text(en: 'Select all', vi: 'Chọn tất cả'),
+                    icon: Icon(
+                      allSelected
+                          ? Icons.deselect_rounded
+                          : Icons.select_all_rounded,
                     ),
-                    const SizedBox(height: 12),
+                  ),
+                  IconButton(
+                    key: notificationDeleteSelectedKey,
+                    onPressed: selectedIds.isEmpty || state.isDeletingSelected
+                        ? null
+                        : () =>
+                              _confirmDeleteSelected(context, ref, selectedIds),
+                    tooltip: strings.text(
+                      en: 'Delete selected',
+                      vi: 'Xóa thông báo đã chọn',
+                    ),
+                    icon: state.isDeletingSelected
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.delete_outline_rounded),
+                  ),
+                ],
+              )
+            : AppBar(
+                title: Text(strings.text(en: 'Notifications', vi: 'Thông báo')),
+                actions: [
+                  IconButton(
+                    onPressed: () => controller.refresh(),
+                    tooltip: strings.text(en: 'Refresh', vi: 'Làm mới'),
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                  if (state.notifications.isNotEmpty)
+                    IconButton(
+                      key: notificationStartSelectionKey,
+                      onPressed: () => selectionController.start(),
+                      tooltip: strings.text(
+                        en: 'Select notifications to delete',
+                        vi: 'Chọn thông báo để xóa',
+                      ),
+                      icon: const Icon(Icons.checklist_rounded),
+                    ),
+                  IconButton(
+                    onPressed: state.isDeletingAll
+                        ? null
+                        : () => _confirmDeleteAll(context, ref, state),
+                    tooltip: strings.text(
+                      en: 'Delete all notifications',
+                      vi: 'Xóa tất cả thông báo',
+                    ),
+                    icon: state.isDeletingAll
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.delete_sweep_rounded),
+                  ),
+                  IconButton(
+                    onPressed: () => _showControlsSheet(context, ref, state),
+                    tooltip: strings.text(
+                      en: 'Filters and grouping',
+                      vi: 'Bộ lọc và nhóm',
+                    ),
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                ],
+              ),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () => controller.refresh(),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+              children: [
+                _InboxSummaryCard(
+                  unreadCount: state.unreadCount,
+                  activeFilterLabel: _optionLabel(
+                    _filters,
+                    state.selectedFilterKey,
+                    strings,
+                  ),
+                  groupingLabel: _optionLabel(
+                    _groupings,
+                    state.groupingMode,
+                    strings,
+                  ),
+                  hydratedFromCache: state.hydratedFromCache,
+                  liveConnected: state.liveConnected,
+                  hasActiveFilter:
+                      state.selectedFilterKey != NotificationFilterKeys.all,
+                  onClearFilter:
+                      state.selectedFilterKey == NotificationFilterKeys.all
+                      ? null
+                      : () => controller.setFilter(NotificationFilterKeys.all),
+                  onOpenControls: () => _showControlsSheet(context, ref, state),
+                ),
+                if (state.error != null && state.notifications.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _InlineMessage(
+                    icon: Icons.error_outline_rounded,
+                    message: state.error!,
+                    error: true,
+                  ),
+                ],
+                if (state.isLoading && state.notifications.isEmpty) ...[
+                  const SizedBox(height: 56),
+                  const Center(child: CircularProgressIndicator()),
+                ] else if (state.error != null &&
+                    state.notifications.isEmpty) ...[
+                  const SizedBox(height: 56),
+                  _EmptyState(
+                    message: state.error!,
+                    actionLabel: strings.text(
+                      en: 'Try again',
+                      vi: 'Thử tải lại',
+                    ),
+                    onPressed: controller.refresh,
+                  ),
+                ] else if (state.notifications.isEmpty) ...[
+                  const SizedBox(height: 56),
+                  _EmptyState(
+                    message: strings.text(
+                      en: 'No notifications for the current filter.',
+                      vi: 'Chưa có thông báo nào cho bộ lọc hiện tại.',
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 18),
+                  for (final entry in groupedNotifications.entries) ...[
+                    _SectionHeader(label: entry.key, count: entry.value.length),
+                    const SizedBox(height: 10),
+                    for (final notification in entry.value) ...[
+                      _SwipeToDelete(
+                        key: ValueKey('notification-${notification.id}'),
+                        enabled: !selection.active,
+                        deleteLabel: strings.text(
+                          en: 'Delete notification',
+                          vi: 'Xóa thông báo',
+                        ),
+                        onDelete: () => _deleteOne(context, ref, notification),
+                        child: _NotificationCard(
+                          notification: notification,
+                          typeLabel: _notificationTypeLabel(
+                            notification,
+                            strings,
+                          ),
+                          displayTitle: _notificationTitle(
+                            notification,
+                            strings,
+                          ),
+                          displayBody: _notificationBody(notification, strings),
+                          createdAt: _formatRelativeTime(
+                            notification.createdAt,
+                            strings,
+                          ),
+                          classStartAt: _formatDate(
+                            notification.classStartTime,
+                          ),
+                          canConfirmTeaching:
+                              user?.role == 'teacher' &&
+                              notification.canConfirmTeaching &&
+                              !controller.isClassConfirmedLocally(
+                                notification.classId,
+                              ),
+                          canOpenClassDetail:
+                              (user?.role == 'student' ||
+                                  user?.role == 'teacher') &&
+                              (notification.classCode?.isNotEmpty ?? false),
+                          openClassLabel:
+                              notification.type ==
+                                  NotificationFilterKeys.classEndedCheck
+                              ? strings.text(
+                                  en: 'Open class / report a problem',
+                                  vi: 'Mở lớp / gửi khiếu nại',
+                                )
+                              : user?.role == 'teacher'
+                              ? strings.text(
+                                  en: 'Open class details',
+                                  vi: 'Mở chi tiết lớp',
+                                )
+                              : strings.text(
+                                  en: 'Open class',
+                                  vi: 'Mở lớp học',
+                                ),
+                          isBusy: state.actionNotificationId == notification.id,
+                          selectionMode: selection.active,
+                          selected: selectedIds.contains(notification.id),
+                          onLongPress: () =>
+                              selectionController.start(notification.id),
+                          onTap: () => selection.active
+                              ? selectionController.toggle(notification.id)
+                              : _handleNotificationTap(ref, notification),
+                          onConfirmTeaching: () => _handleConfirmTeaching(
+                            context,
+                            ref,
+                            notification,
+                          ),
+                          onOpenClassDetail: () =>
+                              _openLinkedClass(context, ref, notification),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
+                  if (state.isLoadingMore) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  ] else if (state.hasMore) ...[
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      onPressed: controller.loadMore,
+                      icon: const Icon(Icons.expand_more_rounded),
+                      label: Text(
+                        strings.text(en: 'Load more', vi: 'Tải thêm'),
+                      ),
+                    ),
                   ],
                 ],
-                if (state.isLoadingMore) ...[
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                ] else if (state.hasMore) ...[
-                  const SizedBox(height: 6),
-                  OutlinedButton.icon(
-                    onPressed: controller.loadMore,
-                    icon: const Icon(Icons.expand_more_rounded),
-                    label: Text(strings.text(en: 'Load more', vi: 'Tải thêm')),
-                  ),
-                ],
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Vuot sang trai de xoa; trinh doc man hinh co hanh dong "Xoa thong bao".
+class _SwipeToDelete extends StatelessWidget {
+  final bool enabled;
+  final String deleteLabel;
+  final Future<bool> Function() onDelete;
+  final Widget child;
+
+  const _SwipeToDelete({
+    super.key,
+    required this.enabled,
+    required this.deleteLabel,
+    required this.onDelete,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) {
+      return child;
+    }
+    final status = context.status.danger;
+    return Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: deleteLabel): () => onDelete(),
+      },
+      child: Dismissible(
+        key: key!,
+        direction: DismissDirection.endToStart,
+        confirmDismiss: (_) => onDelete(),
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          decoration: BoxDecoration(
+            color: status.container,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.delete_outline_rounded, color: status.fg),
+              const SizedBox(width: 8),
+              Text(
+                deleteLabel,
+                style: TextStyle(
+                  color: status.onContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           ),
         ),
+        child: child,
       ),
     );
   }
@@ -1110,6 +1409,9 @@ class _NotificationCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onConfirmTeaching;
   final VoidCallback onOpenClassDetail;
+  final bool selectionMode;
+  final bool selected;
+  final VoidCallback onLongPress;
 
   const _NotificationCard({
     required this.notification,
@@ -1125,6 +1427,9 @@ class _NotificationCard extends StatelessWidget {
     required this.onTap,
     required this.onConfirmTeaching,
     required this.onOpenClassDetail,
+    this.selectionMode = false,
+    this.selected = false,
+    required this.onLongPress,
   });
 
   _NotificationVisualStyle _resolveStyle(StatusColors status) {
@@ -1178,6 +1483,7 @@ class _NotificationCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
         onTap: onTap,
+        onLongPress: selectionMode ? null : onLongPress,
         child: Ink(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -1186,9 +1492,12 @@ class _NotificationCard extends StatelessWidget {
                 : cs.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: isUnread
+              color: selected
+                  ? cs.primary
+                  : isUnread
                   ? visual.tone.fg.withValues(alpha: 0.22)
                   : cs.outlineVariant,
+              width: selected ? 2 : 1,
             ),
           ),
           child: Row(
@@ -1201,7 +1510,18 @@ class _NotificationCard extends StatelessWidget {
                   color: visual.tone.container,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(visual.icon, color: visual.tone.fg),
+                child: selectionMode
+                    ? Icon(
+                        selected
+                            ? Icons.check_circle_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        color: selected ? cs.primary : cs.onSurfaceVariant,
+                        semanticLabel: strings.text(
+                          en: selected ? 'Selected' : 'Not selected',
+                          vi: selected ? 'Đã chọn' : 'Chưa chọn',
+                        ),
+                      )
+                    : Icon(visual.icon, color: visual.tone.fg),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -1285,7 +1605,8 @@ class _NotificationCard extends StatelessWidget {
                         ],
                       ),
                     ],
-                    if (canConfirmTeaching || canOpenClassDetail) ...[
+                    if (!selectionMode &&
+                        (canConfirmTeaching || canOpenClassDetail)) ...[
                       const SizedBox(height: 14),
                       Wrap(
                         spacing: 10,

@@ -28,6 +28,7 @@ from notification_service import (
 )
 from pydantic_schemas.notification import (
     NotificationBulkDeleteResponse,
+    NotificationDeleteRequest,
     NotificationPageResponse,
     NotificationResponse,
     PushTokenRegisterRequest,
@@ -251,6 +252,47 @@ def delete_all_notifications(
         deleted_count=int(deleted_count or 0),
         message="Da xoa tat ca thong bao",
     )
+
+
+@router.post("/delete", response_model=NotificationBulkDeleteResponse)
+def delete_selected_notifications(
+    body: NotificationDeleteRequest,
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    """Xoa cac thong bao duoc chon. Id cua nguoi khac hoac khong ton tai bi bo qua."""
+    user = _get_user_or_404(db, user_dict["uid"])
+    ids = list(dict.fromkeys(i.strip() for i in body.ids if i and i.strip()))
+    deleted_count = 0
+    if ids:
+        deleted_count = (
+            db.query(Notification)
+            .filter(Notification.user_id == user.id, Notification.id.in_(ids))
+            .delete(synchronize_session=False)
+        )
+        db.commit()
+    return NotificationBulkDeleteResponse(
+        deleted_count=int(deleted_count or 0),
+        message=f"Da xoa {int(deleted_count or 0)} thong bao",
+    )
+
+
+@router.delete("/{notification_id}", response_model=NotificationBulkDeleteResponse)
+def delete_notification(
+    notification_id: str,
+    db: Session = Depends(get_db),
+    user_dict: dict = Depends(auth_middleware),
+):
+    user = _get_user_or_404(db, user_dict["uid"])
+    deleted_count = (
+        db.query(Notification)
+        .filter(Notification.id == notification_id, Notification.user_id == user.id)
+        .delete(synchronize_session=False)
+    )
+    if not deleted_count:
+        raise HTTPException(status_code=404, detail="Không tìm thấy thông báo")
+    db.commit()
+    return NotificationBulkDeleteResponse(deleted_count=1, message="Da xoa thong bao")
 
 
 @router.get("", response_model=list[NotificationResponse])

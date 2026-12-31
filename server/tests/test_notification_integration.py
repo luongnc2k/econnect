@@ -1358,6 +1358,63 @@ def test_delete_all_notifications_removes_only_current_users_inbox(client, db_se
     assert inbox_response.json() == []
 
 
+def test_delete_selected_and_single_notifications_only_touch_own_inbox(client, db_session):
+    student = seed_user(db_session, role="student", full_name="Student Selects Notifications")
+    other_user = seed_user(db_session, role="student", full_name="Student Other Inbox")
+    token = login_user(client, email=student.email).json()["token"]
+    now = datetime.now(timezone.utc)
+
+    def _notification(notification_id: str, user_id: str, minutes_ago: int) -> Notification:
+        return Notification(
+            id=notification_id,
+            user_id=user_id,
+            type="class_starting_soon",
+            title=notification_id,
+            body="Body",
+            is_read=False,
+            created_at=now - timedelta(minutes=minutes_ago),
+        )
+
+    db_session.add_all(
+        [
+            _notification("notif-select-1", student.id, 1),
+            _notification("notif-select-2", student.id, 2),
+            _notification("notif-select-3", student.id, 3),
+            _notification("notif-select-other", other_user.id, 1),
+        ]
+    )
+    db_session.commit()
+
+    # Xoa nhieu: id cua nguoi khac va id khong ton tai bi bo qua, id trung chi tinh mot lan
+    response = client.post(
+        "/notifications/delete",
+        json={"ids": ["notif-select-1", "notif-select-2", "notif-select-1", "notif-select-other", "missing"]},
+        headers=auth_headers(token),
+    )
+    assert response.status_code == 200
+    assert response.json()["deleted_count"] == 2
+
+    remaining = {
+        row.id
+        for row in db_session.query(Notification).filter(
+            Notification.id.in_(["notif-select-1", "notif-select-2", "notif-select-3", "notif-select-other"])
+        )
+    }
+    assert remaining == {"notif-select-3", "notif-select-other"}
+
+    empty = client.post("/notifications/delete", json={"ids": []}, headers=auth_headers(token))
+    assert empty.status_code == 422
+
+    # Xoa mot thong bao
+    other_owner = client.delete("/notifications/notif-select-other", headers=auth_headers(token))
+    assert other_owner.status_code == 404
+    single = client.delete("/notifications/notif-select-3", headers=auth_headers(token))
+    assert single.status_code == 200
+    assert single.json()["deleted_count"] == 1
+    assert client.get("/notifications", headers=auth_headers(token)).json() == []
+    assert db_session.query(Notification).filter(Notification.id == "notif-select-other").count() == 1
+
+
 def test_push_token_register_and_unregister_flow(client, db_session):
     teacher = seed_user(db_session, role="teacher", full_name="Teacher Push Token")
     login_response = login_user(client, email=teacher.email)

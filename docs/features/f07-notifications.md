@@ -17,14 +17,16 @@ Người dùng biết ngay các thay đổi quan trọng về lớp và tiền, 
 
 ## Luồng
 1. Chuông ở trang chủ hiển thị số chưa đọc (nhãn trợ năng "Thông báo, N chưa đọc").
-2. Màn Thông báo: bộ lọc (Tất cả/Lớp học/Thanh toán/Khiếu nại), nhóm theo ngày (Hôm nay, Hôm qua…), "Đọc tất cả", xóa tất cả, cuộn tải thêm (con trỏ).
+2. Màn Thông báo: bộ lọc (Tất cả/Lớp học/Thanh toán/Khiếu nại), nhóm theo ngày (Hôm nay, Hôm qua…), "Đọc tất cả", cuộn tải thêm (con trỏ).
+3. Xóa thông báo: vuốt sang trái để xóa một thông báo (trình đọc màn hình có hành động "Xóa thông báo"); nhấn giữ một thông báo hoặc bấm nút "Chọn" trên thanh tiêu đề để vào chế độ chọn, tick các thông báo, "Chọn tất cả", rồi "Xóa" (có hộp xác nhận); nút Back thoát chế độ chọn. Vẫn giữ "Xóa tất cả".
 3. Bấm thông báo → đánh dấu đã đọc → mở lớp liên quan; thông báo "đủ tối thiểu" có nút Xác nhận dạy.
 
 ## API
-`GET /notifications/cursor`, `GET /notifications/unread-count`, `POST /notifications/{id}/read`, `DELETE /notifications`, `WS /notifications/ws`, `POST /notifications/push-tokens`, `POST /notifications/push-tokens/unregister`.
+`GET /notifications/cursor`, `GET /notifications/unread-count`, `POST /notifications/{id}/read`, `DELETE /notifications`, `POST /notifications/delete`, `DELETE /notifications/{id}`, `WS /notifications/ws`, `POST /notifications/push-tokens`, `POST /notifications/push-tokens/unregister`.
 
 ## Tiêu chí nghiệm thu
 - **AC-01** Given có thông báo mới khi app đang mở, then số chưa đọc cập nhật trong ≤ 10 giây.
 - **AC-02** Given mất mạng WebSocket, then app vẫn cập nhật bằng hỏi định kỳ.
 - **AC-03** When xóa tất cả, then danh sách, số chưa đọc, phân trang và cache đều về rỗng.
+- **AC-03b** When chọn một số thông báo rồi xóa (hoặc vuốt xóa một thông báo), then chỉ các thông báo đó biến mất, số chưa đọc giảm đúng số thông báo chưa đọc bị xóa, thông báo của người khác không bị ảnh hưởng.
 - **AC-04** Given Android đã cấp quyền thông báo, when lớp bị hủy, then nhận push.

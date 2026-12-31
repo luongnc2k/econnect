@@ -185,8 +185,8 @@ class AppNotification {
 
     const replacements = {
       'Tutor chua cap nhat day du thong tin payout payOS: bank_bin':
-          'Tutor chưa cập nhật đầy đủ thông tin payout payOS: bank_bin',
-      'Tutor chu dong huy lop': 'Tutor chủ động hủy lớp',
+          'Gia sư chưa cập nhật đầy đủ tài khoản ngân hàng nhận tiền',
+      'Tutor chu dong huy lop': 'Gia sư chủ động hủy lớp',
       'Lop hoc bi huy': 'Lớp học bị hủy',
     };
 

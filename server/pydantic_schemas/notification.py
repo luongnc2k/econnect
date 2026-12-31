@@ -24,6 +24,10 @@ class NotificationBulkDeleteResponse(BaseModel):
     message: str
 
 
+class NotificationDeleteRequest(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=200)
+
+
 class NotificationPageResponse(BaseModel):
     items: list[NotificationResponse] = Field(default_factory=list)
     next_cursor: Optional[str] = None

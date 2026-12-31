@@ -324,6 +324,53 @@ class NotificationsController extends Notifier<NotificationsState>
     }
   }
 
+  /// Xoa cac thong bao duoc chon. Server bo qua id da bi xoa truoc do, nen
+  /// app luon bo cac id nay khoi danh sach khi request thanh cong.
+  Future<AppFailure?> deleteNotifications(Set<String> ids) async {
+    if (!_canUseRef || ids.isEmpty) {
+      return null;
+    }
+
+    final user = ref.read(currentUserProvider);
+    if (user == null || state.isDeletingSelected || state.isDeletingAll) {
+      return null;
+    }
+
+    state = state.copyWith(isDeletingSelected: true, clearError: true);
+    final result = await ref
+        .read(notificationsRemoteRepositoryProvider)
+        .deleteSelected(token: user.token, ids: ids.toList());
+
+    if (!_canUseRef) {
+      return null;
+    }
+
+    switch (result) {
+      case Left(value: final failure):
+        state = state.copyWith(
+          isDeletingSelected: false,
+          error: failure.message,
+        );
+        return failure;
+      case Right():
+        final removedUnread = state.notifications
+            .where((item) => ids.contains(item.id) && !item.isRead)
+            .length;
+        state = state.copyWith(
+          notifications: state.notifications
+              .where((item) => !ids.contains(item.id))
+              .toList(),
+          unreadCount: (state.unreadCount - removedUnread)
+              .clamp(0, 1 << 30)
+              .toInt(),
+          isDeletingSelected: false,
+          clearError: true,
+        );
+        await _persistInboxIfNeeded();
+        return null;
+    }
+  }
+
   Future<Either<AppFailure, String>> confirmTeaching(
     AppNotification notification,
   ) async {

@@ -9,11 +9,16 @@ import 'package:client/features/notifications/model/notifications_page.dart';
 import 'package:client/features/notifications/repositories/notifications_live_repository.dart';
 import 'package:client/features/notifications/repositories/notifications_local_repository.dart';
 import 'package:client/features/notifications/repositories/notifications_remote_repository.dart';
+import 'package:client/features/notifications/view/screens/notifications_screen.dart';
 import 'package:client/features/notifications/viewmodel/notifications_controller.dart';
-import 'package:flutter/widgets.dart';
+import 'package:client/core/localization/app_language.dart';
+import 'package:client/core/theme/theme.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+
+import '../localized_test_utils.dart';
 
 void main() {
   testWidgets(
@@ -92,6 +97,130 @@ void main() {
     },
   );
 
+  testWidgets('delete selected removes only chosen notifications', (
+    tester,
+  ) async {
+    final fakeRemote = _FakeNotificationsRemoteRepository()
+      ..page = NotificationsPage(
+        items: [
+          _sampleNotification(id: 'n-1', isRead: false),
+          _sampleNotification(id: 'n-2', isRead: true),
+          _sampleNotification(id: 'n-3', isRead: false),
+        ],
+        nextCursor: null,
+        hasMore: false,
+      )
+      ..unreadCount = 2;
+    final container = ProviderContainer(
+      overrides: [
+        currentUserProvider.overrideWithValue(_sampleCurrentUser()),
+        notificationsRemoteRepositoryProvider.overrideWithValue(fakeRemote),
+        notificationsLocalRepositoryProvider.overrideWithValue(
+          _FakeNotificationsLocalRepository(),
+        ),
+        notificationsLiveRepositoryProvider.overrideWithValue(
+          _FakeNotificationsLiveRepository(),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SizedBox.shrink(),
+      ),
+    );
+    container.read(notificationsControllerProvider);
+    await tester.pump();
+    await tester.pump();
+
+    final failure = await container
+        .read(notificationsControllerProvider.notifier)
+        .deleteNotifications({'n-1', 'n-2'});
+
+    expect(failure, isNull);
+    expect(fakeRemote.deletedSelections.single.toSet(), {'n-1', 'n-2'});
+    final state = container.read(notificationsControllerProvider);
+    expect(state.notifications.map((n) => n.id), ['n-3']);
+    expect(state.unreadCount, 1);
+    expect(state.isDeletingSelected, isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    await tester.pump();
+  });
+
+  testWidgets('user can select notifications and delete them, or swipe one', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final fakeRemote = _FakeNotificationsRemoteRepository()
+      ..page = NotificationsPage(
+        items: [
+          _sampleNotification(id: 'n-1', isRead: false, type: 'other'),
+          _sampleNotification(id: 'n-2', isRead: true, type: 'other'),
+          _sampleNotification(id: 'n-3', isRead: true, type: 'other'),
+        ],
+        nextCursor: null,
+        hasMore: false,
+      )
+      ..unreadCount = 1;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appLocaleProvider.overrideWith(() => _ViLocale()),
+          currentUserProvider.overrideWithValue(_sampleCurrentUser()),
+          notificationsRemoteRepositoryProvider.overrideWithValue(fakeRemote),
+          notificationsLocalRepositoryProvider.overrideWithValue(
+            _FakeNotificationsLocalRepository(),
+          ),
+          notificationsLiveRepositoryProvider.overrideWithValue(
+            _FakeNotificationsLiveRepository(),
+          ),
+        ],
+        child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
+          theme: AppTheme.lightThemeMode,
+          home: const NotificationsScreen(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Title n-1'), findsOneWidget);
+
+    // Nhan giu de vao che do chon, chon them mot thong bao roi xoa
+    await tester.longPress(find.text('Title n-1'));
+    await tester.pump();
+    expect(find.text('Đã chọn 1'), findsOneWidget);
+    await tester.tap(find.text('Title n-2'));
+    await tester.pump();
+    expect(find.text('Đã chọn 2'), findsOneWidget);
+
+    await tester.tap(find.byKey(notificationDeleteSelectedKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Xóa 2 thông báo đã chọn?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Xóa'));
+    await tester.pumpAndSettle();
+
+    expect(fakeRemote.deletedSelections.single.toSet(), {'n-1', 'n-2'});
+    expect(find.text('Title n-1'), findsNothing);
+    expect(find.text('Title n-2'), findsNothing);
+    expect(find.text('Đã chọn 2'), findsNothing);
+    expect(find.text('Đã xóa 2 thông báo.'), findsOneWidget);
+
+    // Vuot sang trai de xoa mot thong bao
+    await tester.drag(find.text('Title n-3'), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(fakeRemote.deletedSelections.last, ['n-3']);
+    expect(find.text('Title n-3'), findsNothing);
+  });
+
   testWidgets(
     'notifications polling stops after live connect and resumes as fallback after disconnect',
     (tester) async {
@@ -161,6 +290,11 @@ void main() {
   );
 }
 
+class _ViLocale extends AppLocaleNotifier {
+  @override
+  Locale build() => const Locale('vi');
+}
+
 UserModel _sampleCurrentUser() {
   return UserModel(
     id: 'teacher-1',
@@ -175,12 +309,13 @@ UserModel _sampleCurrentUser() {
 AppNotification _sampleNotification({
   required String id,
   required bool isRead,
+  String type = 'payout_updated',
 }) {
   return AppNotification(
     id: id,
-    type: 'payout_updated',
-    title: 'Payout updated',
-    body: 'Payout status changed',
+    type: type,
+    title: 'Title $id',
+    body: 'Body $id',
     data: const {},
     isRead: isRead,
     createdAt: DateTime(2026, 1, 1),
@@ -191,6 +326,7 @@ class _FakeNotificationsRemoteRepository extends NotificationsRemoteRepository {
   int pageCalls = 0;
   int unreadCountCalls = 0;
   int deleteAllCalls = 0;
+  final List<List<String>> deletedSelections = [];
   NotificationsPage page = const NotificationsPage(
     items: [],
     nextCursor: null,
@@ -217,6 +353,15 @@ class _FakeNotificationsRemoteRepository extends NotificationsRemoteRepository {
   }) async {
     unreadCountCalls += 1;
     return Right(unreadCount);
+  }
+
+  @override
+  Future<Either<AppFailure, int>> deleteSelected({
+    required String token,
+    required List<String> ids,
+  }) async {
+    deletedSelections.add(ids);
+    return Right(ids.length);
   }
 
   @override

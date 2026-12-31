@@ -1167,7 +1167,7 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
                     subtitle: widget.requireBankSetup
                         ? strings.text(
                             en: 'Set up the payout bank. If your bank is not listed, switch to manual entry.',
-                            vi: 'Thiết lập ngân hàng nhận payout. Nếu ngân hàng của bạn chưa có trong danh sách, hãy chuyển sang nhập thủ công.',
+                            vi: 'Thiết lập tài khoản ngân hàng nhận tiền dạy. Nếu ngân hàng của bạn chưa có trong danh sách, hãy chuyển sang nhập thủ công.',
                           )
                         : strings.text(
                             en: 'Choose a bank so the app can autofill the bank name and BIN. If your bank is not listed, switch to manual entry.',
@@ -1181,11 +1181,11 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
                           decoration: InputDecoration(
                             labelText: strings.text(
                               en: 'Payout bank',
-                              vi: 'Ngân hàng nhận payout',
+                              vi: 'Ngân hàng nhận tiền',
                             ),
                             helperText: strings.text(
                               en: 'The list prioritizes common payOS payout banks.',
-                              vi: 'Danh sách đang ưu tiên các ngân hàng payout phổ biến của payOS.',
+                              vi: 'Danh sách đang ưu tiên các ngân hàng phổ biến được payOS hỗ trợ chuyển tiền.',
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -1213,7 +1213,7 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
                             child: Text(
                               strings.text(
                                 en: 'Select a bank from the list so the app can autofill payout information.',
-                                vi: 'Chọn một ngân hàng trong danh sách để app tự điền thông tin payout.',
+                                vi: 'Chọn một ngân hàng trong danh sách để app tự điền thông tin tài khoản nhận tiền.',
                               ),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
@@ -1266,7 +1266,7 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
                             child: Text(
                               strings.text(
                                 en: 'Payout information has been autofilled from the selected bank.',
-                                vi: 'Thông tin payout đã được điền tự động theo ngân hàng bạn chọn.',
+                                vi: 'Thông tin tài khoản nhận tiền đã được điền tự động theo ngân hàng bạn chọn.',
                               ),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
@@ -1321,7 +1321,7 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
                           child: Text(
                             strings.text(
                               en: 'The system will run a preliminary payOS check after you enter the BIN and account number.',
-                              vi: 'Hệ thống sẽ tự kiểm tra sơ bộ tài khoản nhận payout với payOS sau khi bạn nhập đủ mã BIN và số tài khoản.',
+                              vi: 'Hệ thống sẽ tự kiểm tra sơ bộ tài khoản nhận tiền với payOS sau khi bạn nhập đủ mã BIN và số tài khoản.',
                             ),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
@@ -1460,12 +1460,12 @@ class _EditMyProfileScreenState extends ConsumerState<EditMyProfileScreen> {
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
     final isTeacher = profile is TeacherMyProfileModel;
     final dropdownLabel = isTeacher
-        ? strings.text(en: 'Payout bank', vi: 'Ngân hàng nhận payout')
+        ? strings.text(en: 'Payout bank', vi: 'Ngân hàng nhận tiền')
         : strings.text(en: 'Bank', vi: 'Ngân hàng');
     final subtitle = widget.requireBankSetup && isTeacher
         ? strings.text(
             en: 'Set up the payout bank. If your bank is not listed, switch to manual entry.',
-            vi: 'Thiết lập ngân hàng nhận payout. Nếu ngân hàng của bạn chưa có trong danh sách, hãy chuyển sang nhập thủ công.',
+            vi: 'Thiết lập tài khoản ngân hàng nhận tiền dạy. Nếu ngân hàng của bạn chưa có trong danh sách, hãy chuyển sang nhập thủ công.',
           )
         : strings.text(
             en: 'Choose a bank so the app can autofill the bank name and BIN. If your bank is not listed, switch to manual entry.',

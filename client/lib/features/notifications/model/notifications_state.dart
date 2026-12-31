@@ -35,6 +35,7 @@ class NotificationsState {
   final String? nextCursor;
   final bool liveConnected;
   final bool isDeletingAll;
+  final bool isDeletingSelected;
 
   const NotificationsState({
     this.notifications = const [],
@@ -51,6 +52,7 @@ class NotificationsState {
     this.nextCursor,
     this.liveConnected = false,
     this.isDeletingAll = false,
+    this.isDeletingSelected = false,
   });
 
   NotificationsState copyWith({
@@ -71,6 +73,7 @@ class NotificationsState {
     bool clearNextCursor = false,
     bool? liveConnected,
     bool? isDeletingAll,
+    bool? isDeletingSelected,
   }) {
     return NotificationsState(
       notifications: notifications ?? this.notifications,
@@ -89,6 +92,7 @@ class NotificationsState {
       nextCursor: clearNextCursor ? null : (nextCursor ?? this.nextCursor),
       liveConnected: liveConnected ?? this.liveConnected,
       isDeletingAll: isDeletingAll ?? this.isDeletingAll,
+      isDeletingSelected: isDeletingSelected ?? this.isDeletingSelected,
     );
   }
 }

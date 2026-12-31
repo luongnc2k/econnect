@@ -34,6 +34,10 @@ Feature hiện tại đã xử lý được các giới hạn sau:
 - đã có badge đếm số thông báo chưa đọc ở icon chuông
   - dùng `unreadNotificationsCountProvider`
   - đang gắn ở header của Student và Tutor
+- đã có xóa từng thông báo và xóa nhiều thông báo đã chọn
+  - vuốt sang trái một thẻ để xóa (`Dismissible`, có hành động trợ năng "Xóa thông báo")
+  - nhấn giữ thẻ hoặc nút "Chọn" để vào chế độ chọn (`notificationSelectionProvider`), có "Chọn tất cả"; Back thoát chế độ chọn
+  - `NotificationsController.deleteNotifications(ids)` gọi `POST /notifications/delete`, bỏ các id khỏi danh sách, trừ số chưa đọc và cập nhật cache
 - đã có phân trang
   - backend giữ `offset` route cũ để tương thích
   - route mới dùng `cursor` cho client notifications hiện tại

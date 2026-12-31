@@ -158,7 +158,7 @@ Trạng thái: `Đã có` / `Một phần` / `Kế hoạch`. Tất cả yêu c�
 
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
-| FR-NOTI-01 | Hộp thư thông báo có phân trang con trỏ, lọc theo loại, nhóm theo ngày, đánh dấu đã đọc, xóa tất cả. | P1 |
+| FR-NOTI-01 | Hộp thư thông báo có phân trang con trỏ, lọc theo loại, nhóm theo ngày, đánh dấu đã đọc. Xóa: vuốt để xóa một thông báo, nhấn giữ hoặc nút "Chọn" để chọn nhiều rồi xóa (có "Chọn tất cả"), hoặc xóa tất cả. | P1 |
 | FR-NOTI-02 | Số thông báo chưa đọc cập nhật gần thời gian thực qua WebSocket; app tự chuyển sang hỏi định kỳ khi mất kết nối. | P1 |
 | FR-NOTI-03 | Push FCM trên Android/iOS; app đăng ký và hủy token thiết bị khi đăng nhập/đăng xuất. | P2 |
 | FR-NOTI-04 | Các loại thông báo: đủ sĩ số tối thiểu, gia sư xác nhận dạy, sắp đến giờ học, lớp bị hủy, hoàn tiền, cập nhật chi trả, có khiếu nại mới, khiếu nại đã xử lý, lớp đang chờ có chỗ trống, học viên tự hủy, "Buổi học có diễn ra không?" (gửi học viên ngay sau giờ kết thúc, kèm lối vào khiếu nại). | P1 |

@@ -44,7 +44,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Ngân hàng nhận payout'), findsOneWidget);
+    expect(find.text('Ngân hàng nhận tiền'), findsOneWidget);
 
     final dropdownFinder = find.byType(DropdownButtonFormField<String>);
     await tester.ensureVisible(dropdownFinder);
