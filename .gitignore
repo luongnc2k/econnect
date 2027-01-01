@@ -138,3 +138,4 @@ app.*.symbols
 # Local dev uploads (LOCAL_UPLOAD_ROOT)
 uploads/
 server/uploads/
+server/.test_uploads/

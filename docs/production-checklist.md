@@ -44,7 +44,7 @@ Checklist này dùng để chốt release cho cả backend, mobile app, và lu�
 - [ ] Đã gọi `POST /payments/providers/payos/confirm-webhook` cho public webhook URL
 - [ ] Đã test creation fee payment end-to-end với payOS thật
 - [ ] Đã test student tuition payment end-to-end với payOS thật
-- [ ] Đã test poll status và webhook idempotency cho giao dịch thành công/thất bại
+- [x] Đã test poll status và webhook idempotency cho giao dịch thành công/thất bại (cổng giả lập, `server/tests/test_payment_e2e_flows.py`, 01/01/2027; vẫn cần thử với payOS thật ở mục 7.1)
 - [ ] Đã test payout balance endpoint với credential production
 - [ ] Đã test release payout cho tutor có `bank_bin` và `bank_account_number`
 - [ ] Đã test `sync-payout-statuses` và `retry-payout`

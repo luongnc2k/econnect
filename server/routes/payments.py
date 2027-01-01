@@ -320,17 +320,17 @@ def _serialize_payment(
 
 def _payment_status_message(payment: Payment) -> str:
     status_messages = {
-        "pending": "Dang cho ket qua thanh toan",
-        "processing": "Giao dich dang duoc xu ly",
-        "paid": "Thanh toan thanh cong",
-        "released": "Tien escrow da duoc chuyen cho tutor",
+        "pending": "Đang chờ kết quả thanh toán",
+        "processing": "Giao dịch đang được xử lý",
+        "paid": "Thanh toán thành công",
+        "released": "Học phí đã được chuyển cho gia sư",
         "refunded": (
             CLASS_FULL_REFUND_REASON
             if _refund_kind(payment) == "class_full"
-            else "Giao dich da duoc hoan tien"
+            else "Giao dịch đã được hoàn tiền. Tiền sẽ về tài khoản ngân hàng của bạn."
         ),
-        "failed": payment.failure_reason or "Thanh toan that bai",
-        "disputed": "Giao dich dang bi khiem giu do co khieu nai",
+        "failed": payment.failure_reason or "Thanh toán không thành công",
+        "disputed": "Học phí đang được giữ lại để xử lý khiếu nại",
     }
     return status_messages.get(payment.status, payment.status)
 
@@ -861,18 +861,24 @@ def _create_student_refund_payout_attempt(
     return payout_payment
 
 
-def _released_student_refund_payout_for_booking(db: Session, booking_id: str) -> Optional[Payment]:
-    return (
-        db.query(Payment)
-        .filter(
-            Payment.booking_id == booking_id,
-            Payment.payment_type == STUDENT_REFUND_PAYOUT_PAYMENT_TYPE,
-            Payment.provider == PAYOS_PROVIDER,
-            Payment.status == "released",
-        )
-        .order_by(Payment.created_at.desc())
-        .first()
+def _released_student_refund_payout_for_booking(
+    db: Session,
+    booking_id: str,
+    *,
+    since: Optional[datetime] = None,
+) -> Optional[Payment]:
+    """Lenh hoan da chuyen xong. `since`: chi tinh lenh cua lan hoan hien tai
+    (booking dang ky lai sau khi tu huy co nhieu lan hoan)."""
+    db.flush()
+    query = db.query(Payment).filter(
+        Payment.booking_id == booking_id,
+        Payment.payment_type == STUDENT_REFUND_PAYOUT_PAYMENT_TYPE,
+        Payment.provider == PAYOS_PROVIDER,
+        Payment.status == "released",
     )
+    if since is not None:
+        query = query.filter(Payment.created_at >= since)
+    return query.order_by(Payment.created_at.desc()).first()
 
 
 def _latest_student_refund_payout_for_booking(db: Session, booking_id: str) -> Optional[Payment]:
@@ -1059,11 +1065,11 @@ def _process_payment_result(
 
     if payment.status in {"paid", "refunded", "failed", "released"}:
         db.commit()
-        return _serialize_payment(payment, cls=cls, booking=booking, message="Giao dich da duoc xu ly truoc do")
+        return _serialize_payment(payment, cls=cls, booking=booking, message="Giao dịch đã được xử lý trước đó")
 
     if not is_success:
         payment.status = "failed"
-        payment.failure_reason = message or "PSP thong bao giao dich that bai"
+        payment.failure_reason = message or "Cổng thanh toán báo giao dịch không thành công"
         if payment.payment_type == "class_creation" and cls:
             cls.creation_payment_status = "unpaid"
         if booking:
@@ -1079,7 +1085,7 @@ def _process_payment_result(
             reason=payment.failure_reason,
         )
         db.commit()
-        return _serialize_payment(payment, cls=cls, booking=booking, message="Thanh toan that bai")
+        return _serialize_payment(payment, cls=cls, booking=booking, message="Thanh toán không thành công")
 
     payment.status = "paid"
     if provider_transaction_id and not payment.provider_order_id:
@@ -1096,7 +1102,7 @@ def _process_payment_result(
         db.commit()
         db.refresh(cls)
         db.refresh(payment)
-        return _serialize_payment(payment, cls=cls, message="Thanh toan thanh cong, lop hoc da duoc tao")
+        return _serialize_payment(payment, cls=cls, message="Thanh toán thành công, lớp học đã được tạo")
 
     if payment.payment_type == "tuition":
         if not booking or not cls:
@@ -1109,29 +1115,29 @@ def _process_payment_result(
 
         if locked_booking.status in {"confirmed", "completed", "refunded"}:
             db.commit()
-            return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message="Booking da o trang thai cuoi")
+            return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message="Đăng ký đã được xử lý trước đó")
 
         if locked_class.status != "scheduled":
             _refund_booking(
                 db,
                 locked_booking,
                 payment,
-                "Lop hoc khong con san sang de dang ky",
+                "Lớp học không còn nhận đăng ký (đã hủy hoặc đã kết thúc)",
                 cls=locked_class,
             )
             db.commit()
-            return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message="Da hoan tien do lop hoc khong kha dung")
+            return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message="Đã hoàn tiền vì lớp học không còn nhận đăng ký")
 
         if locked_class.creation_payment_status != "paid":
             _refund_booking(
                 db,
                 locked_booking,
                 payment,
-                "Lop hoc chua hoan tat phi tao nhom",
+                "Lớp học chưa được kích hoạt",
                 cls=locked_class,
             )
             db.commit()
-            return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message="Da hoan tien do lop hoc chua kich hoat")
+            return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message="Đã hoàn tiền vì lớp học chưa được kích hoạt")
 
         if locked_class.current_participants >= locked_class.max_participants:
             _refund_booking(
@@ -1142,7 +1148,7 @@ def _process_payment_result(
                 cls=locked_class,
             )
             db.commit()
-            return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message="Oversell: giao dich nay duoc hoan tien tu dong")
+            return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message=CLASS_FULL_REFUND_REASON)
 
         locked_class.current_participants += 1
         locked_booking.status = "confirmed"
@@ -1160,7 +1166,7 @@ def _process_payment_result(
         db.refresh(locked_class)
         db.refresh(locked_booking)
         db.refresh(payment)
-        return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message="Thanh toan thanh cong, slot da duoc giu")
+        return _serialize_payment(payment, cls=locked_class, booking=locked_booking, message="Thanh toán thành công, bạn đã được giữ chỗ")
 
     raise HTTPException(status_code=400, detail="Loai giao dich khong duoc ho tro cho callback")
 
@@ -1278,17 +1284,36 @@ def create_join_payment_request(
 
     cls = _get_class_or_404(db, class_id)
     if cls.status != "scheduled" or cls.creation_payment_status != "paid":
-        raise HTTPException(status_code=400, detail="Lop hoc chua san sang de dang ky")
+        raise HTTPException(status_code=400, detail="Lớp học chưa mở đăng ký")
     if cls.start_time <= _now():
-        raise HTTPException(status_code=400, detail="Lop hoc da bat dau, khong the dang ky moi")
+        raise HTTPException(status_code=400, detail="Lớp học đã bắt đầu, không thể đăng ký")
     if cls.teacher_id == student.id:
         raise HTTPException(status_code=400, detail="Tutor khong the tu dang ky lop cua minh")
     if cls.current_participants >= cls.max_participants:
         raise HTTPException(status_code=409, detail=CLASS_FULL_DETAIL)
 
     existing_booking = db.query(Booking).filter(Booking.class_id == class_id, Booking.student_id == student.id).first()
+    if existing_booking and existing_booking.status == "payment_pending":
+        # Hoc vien bo do trang thanh toan: link payOS het han sau 15 phut nhung
+        # payOS khong gui webhook cho link het han. Hoi payOS de giai phong booking.
+        pending_payment = (
+            db.query(Payment)
+            .filter(
+                Payment.booking_id == existing_booking.id,
+                Payment.payment_type == "tuition",
+                Payment.status.in_(["pending", "processing"]),
+            )
+            .order_by(Payment.created_at.desc())
+            .first()
+        )
+        if pending_payment is not None:
+            _sync_transaction_status_with_provider(db, pending_payment)
+            db.refresh(existing_booking)
+            cls = _get_class_or_404(db, class_id)
+            if cls.current_participants >= cls.max_participants:
+                raise HTTPException(status_code=409, detail=CLASS_FULL_DETAIL)
     if existing_booking and existing_booking.status in {"confirmed", "completed", "payment_pending"}:
-        raise HTTPException(status_code=409, detail="Hoc vien da co giao dich dang xu ly voi lop nay")
+        raise HTTPException(status_code=409, detail="Bạn đang có một giao dịch chưa hoàn tất với lớp này. Hãy mở lại link thanh toán hoặc thử lại sau 15 phút.")
 
     student_profile = _get_student_profile(db, student.id)
     _require_student_bank_account_for_registration(student_profile)
@@ -1366,7 +1391,7 @@ def create_join_payment_request(
         db.rollback()
         raise HTTPException(
             status_code=409,
-            detail="Hoc vien da co giao dich dang xu ly voi lop nay",
+            detail="Bạn đang có một giao dịch chưa hoàn tất với lớp này. Hãy mở lại link thanh toán hoặc thử lại sau 15 phút.",
         ) from exc
     db.refresh(payment)
     db.refresh(booking)
@@ -1830,8 +1855,12 @@ def retry_student_refund_payout(
             provider=tuition_payment.provider,
             reason=refund_reason,
         )
+        db.flush()
+        db.refresh(refund_payment)  # lay created_at (server_default) de loc lenh hoan
 
-    released_refund = _released_student_refund_payout_for_booking(db, booking.id)
+    released_refund = _released_student_refund_payout_for_booking(
+        db, booking.id, since=refund_payment.created_at
+    )
     if released_refund:
         db.commit()
         return {
@@ -2270,6 +2299,28 @@ def list_admin_payment_issues(
                 user_name=teacher.full_name if teacher else None,
                 amount=cls.tutor_payout_amount or Decimal("0"),
                 reason="Chưa tạo được lệnh chi trả",
+                failed_at=cls.updated_at,
+            )
+        )
+
+    # Hoan phi tao lop loi truoc khi tao duoc lenh (vd. gia su thieu tai khoan ngan hang)
+    flagged_fee = {item.class_id for item in items if item.kind == "creation_fee_refund"}
+    for cls in (
+        db.query(Class).filter(Class.creation_payment_status == "refund_failed").limit(limit).all()
+    ):
+        if cls.id in flagged_fee:
+            continue
+        teacher = db.get(User, cls.teacher_id)
+        items.append(
+            AdminPaymentIssueItem(
+                kind="creation_fee_refund",
+                class_id=cls.id,
+                class_code=_build_class_code(cls),
+                class_title=cls.title,
+                user_id=cls.teacher_id,
+                user_name=teacher.full_name if teacher else None,
+                amount=cls.creation_fee_amount or Decimal("0"),
+                reason="Chưa tạo được lệnh hoàn phí tạo lớp (kiểm tra tài khoản ngân hàng của gia sư)",
                 failed_at=cls.updated_at,
             )
         )
@@ -3322,10 +3373,10 @@ def sync_payout_statuses(
             )
         except PaymentGatewayError as exc:
             _log_payout_failure(
-                kind="sync_creation_fee_refund_statuses",
+                kind="sync_payout_statuses",
                 cls=cls,
-                payment=refund_payment,
-                amount=Decimal(refund_payment.amount),
+                payment=payout_payment,
+                amount=Decimal(payout_payment.amount),
                 reason=str(exc),
             )
             synced.append(
@@ -3358,8 +3409,9 @@ def sync_payout_statuses(
             )
         except PaymentGatewayError as exc:
             _log_payout_failure(
-                kind="sync_payout_statuses",
+                kind="sync_student_refund_payout_statuses",
                 cls=cls,
+                booking=booking,
                 payment=payout_payment,
                 amount=Decimal(payout_payment.amount),
                 reason=str(exc),
@@ -3394,11 +3446,10 @@ def sync_payout_statuses(
             )
         except PaymentGatewayError as exc:
             _log_payout_failure(
-                kind="sync_student_refund_payout_statuses",
+                kind="sync_creation_fee_refund_statuses",
                 cls=cls,
-                booking=booking,
-                payment=payout_payment,
-                amount=Decimal(payout_payment.amount),
+                payment=refund_payment,
+                amount=Decimal(refund_payment.amount),
                 reason=str(exc),
             )
             synced.append(

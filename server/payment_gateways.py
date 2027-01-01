@@ -501,13 +501,13 @@ def _fetch_payos_payment_status(provider_order_id: str) -> ProviderVerificationR
         raise PaymentGatewayError(f"Khong lay duoc trang thai payOS: {exc}") from exc
 
     status_messages = {
-        "PENDING": "Dang cho nguoi dung thanh toan tren payOS",
-        "PROCESSING": "Giao dich dang duoc payOS xu ly",
-        "PAID": "payOS da ghi nhan thanh toan thanh cong",
-        "CANCELLED": "Nguoi dung da huy giao dich tren payOS",
-        "FAILED": "payOS thong bao giao dich that bai",
-        "EXPIRED": "Link thanh toan payOS da het han",
-        "UNDERPAID": "Khoan chuyen khoan vao payOS chua du so tien",
+        "PENDING": "Đang chờ bạn thanh toán trên payOS",
+        "PROCESSING": "payOS đang xử lý giao dịch",
+        "PAID": "payOS đã ghi nhận thanh toán thành công",
+        "CANCELLED": "Bạn đã hủy giao dịch trên payOS",
+        "FAILED": "payOS báo giao dịch không thành công",
+        "EXPIRED": "Link thanh toán đã hết hạn (15 phút). Bạn có thể đăng ký lại.",
+        "UNDERPAID": "Số tiền chuyển khoản chưa đủ",
     }
     provider_transaction_id = payment_link.transactions[-1].reference if payment_link.transactions else payment_link.id
 
@@ -709,12 +709,14 @@ def _create_payos_payout(
                     idempotency_key=reference_id,
                 )
     except Exception as exc:
-        if _is_definitive_payos_rejection(exc):
-            raise PaymentGatewayError(f"payOS tu choi lenh chi: {exc}") from exc
-        # Khong ro payOS da nhan lenh chua: tra cuu theo reference_id truoc khi bao loi.
+        # Tra cuu theo reference_id truoc khi bao loi: payOS co the da nhan lenh
+        # (mat ket noi sau khi gui) hoac tu choi vi reference_id da dung cho mot
+        # lenh truoc do. Neu lenh do ton tai thi dung no, khong tao lenh moi.
         existing = _find_payos_payout_by_reference(reference_id)
         if existing is not None:
             return _map_payos_payout(existing)
+        if _is_definitive_payos_rejection(exc):
+            raise PaymentGatewayError(f"payOS tu choi lenh chi: {exc}") from exc
         raise PaymentGatewayError(
             f"Khong ro payOS da nhan lenh chi hay chua: {exc}",
             outcome_unknown=True,

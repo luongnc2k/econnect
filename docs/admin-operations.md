@@ -34,7 +34,7 @@ Admin được dùng để:
 
 **Trong app (từ 30/12/2026):** đăng nhập bằng tài khoản admin sẽ vào khu vực `/admin` với 2 tab:
 - **Khiếu nại:** lọc Đang mở / Đã chấp nhận / Đã từ chối; Chấp nhận (hoàn tiền học viên đó) hoặc Từ chối (bắt buộc ghi lý do). Gọi `POST /payments/complaints/resolve`.
-- **Chi trả lỗi:** danh sách `GET /payments/admin/payment-issues` (chi trả gia sư, hoàn tiền học viên, hoàn phí tạo lớp bị lỗi); nút Thử lại gọi `retry-payout`, `retry-refund` hoặc `retry-creation-fee-refund`. Mỗi lần thử lại là một lệnh chuyển tiền thật.
+- **Chi trả lỗi:** danh sách `GET /payments/admin/payment-issues` (chi trả gia sư, hoàn tiền học viên, hoàn phí tạo lớp bị lỗi); nút Thử lại gọi `retry-payout`, `retry-refund` hoặc `retry-creation-fee-refund`. Mỗi lần thử lại là một lệnh chuyển tiền thật. Lệnh thử lại dùng cùng mã tham chiếu payOS với lần lỗi chưa rõ kết quả, nên payOS không chuyển hai lần. Hoàn phí tạo lớp lỗi trước khi tạo được lệnh (gia sư thiếu tài khoản ngân hàng) cũng hiện trong danh sách; sửa tài khoản rồi bấm Thử lại.
 
 Các thao tác khác bên dưới (webhook, số dư, chạy job tay, ghi nhận khiếu nại qua hotline) vẫn làm bằng API.
 
