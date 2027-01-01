@@ -5,11 +5,13 @@ import 'package:client/core/utils.dart';
 import 'package:client/features/auth/view/widgets/auth_gradient_button.dart';
 import 'package:client/features/auth/view/widgets/auth_logo.dart';
 import 'package:client/features/auth/view/widgets/auth_or_divider.dart';
+import 'package:client/features/auth/view/widgets/autofill_form.dart';
 import 'package:client/features/auth/view/widgets/auth_scroll_body.dart';
 import 'package:client/features/auth/view/widgets/custom_field.dart';
 import 'package:client/features/auth/view/widgets/google_sign_in_button.dart';
 import 'package:client/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -67,8 +69,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       body: AuthScrollBody(
         isLoading: isLoading,
-        child: Form(
-          key: formKey,
+        child: AutofillForm(
+          formKey: formKey,
           child: Column(
             children: [
               const Align(
@@ -109,6 +111,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 hintText: 'ban@email.com',
                 prefixIcon: Icons.mail_outline,
                 keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
                 controller: emailController,
                 requiredMessage: strings.requiredField(strings.email),
               ),
@@ -124,6 +128,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 prefixIcon: Icons.lock_outline,
                 controller: passwordController,
                 isObscureText: true,
+                autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(strings),
                 requiredMessage: strings.requiredField(strings.password),
               ),
 
@@ -144,18 +151,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
               AuthGradientButton(
                 buttonText: strings.signIn,
-                onTap: () async {
-                  if (formKey.currentState!.validate()) {
-                    await ref
-                        .read(authViewModelProvider.notifier)
-                        .loginUser(
-                          email: emailController.text.trim(),
-                          password: passwordController.text,
-                        );
-                  } else {
-                    showSnackBar(context, strings.missingFields);
-                  }
-                },
+                onTap: () => _submit(strings),
               ),
 
               if (GoogleSignInButton.isSupported) ...[
@@ -177,18 +173,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
               const SizedBox(height: 28),
 
-              GestureDetector(
-                onTap: () {
-                  context.push(AppRoutes.signup);
-                },
-                child: RichText(
-                  text: TextSpan(
+              TextButton(
+                onPressed: () => context.push(AppRoutes.signup),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text.rich(
+                  TextSpan(
                     text: strings.dontHaveAccount,
                     style: TextStyle(
-                      fontFamily: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.fontFamily,
                       fontSize: 15,
+                      fontWeight: FontWeight.w400,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     children: [
@@ -201,6 +194,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ],
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ),
             ],
@@ -208,6 +202,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _submit(AppStrings strings) async {
+    if (formKey.currentState!.validate()) {
+      TextInput.finishAutofillContext();
+      await ref
+          .read(authViewModelProvider.notifier)
+          .loginUser(
+            email: emailController.text.trim(),
+            password: passwordController.text,
+          );
+    } else {
+      showSnackBar(context, strings.missingFields);
+    }
   }
 
   // Thieu tai khoan ngan hang van vao trang chu; chi bi chan khi tao/dang ky lop.

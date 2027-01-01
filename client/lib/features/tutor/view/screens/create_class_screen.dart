@@ -1862,52 +1862,64 @@ class _ThumbnailPicker extends StatelessWidget {
     }
     final hasThumbnail = imageProvider != null;
 
-    return GestureDetector(
-      onTap: onPick,
-      child: Container(
-        height: 160,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-          image: imageProvider != null
-              ? DecorationImage(image: imageProvider, fit: BoxFit.cover)
-              : null,
-        ),
-        child: !hasThumbnail
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.add_photo_alternate_outlined,
-                    size: 40,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    strings.text(
-                      en: 'Add cover image (optional)',
-                      vi: 'Thêm ảnh bìa (tùy chọn)',
+    return Semantics(
+      button: true,
+      label: hasThumbnail
+          ? strings.text(en: 'Change cover image', vi: 'Đổi ảnh bìa')
+          : strings.text(
+              en: 'Add cover image (optional)',
+              vi: 'Thêm ảnh bìa (tùy chọn)',
+            ),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onPick,
+        child: Container(
+          height: 160,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+            image: imageProvider != null
+                ? DecorationImage(image: imageProvider, fit: BoxFit.cover)
+                : null,
+          ),
+          child: !hasThumbnail
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 40,
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                    style: TextStyle(color: colorScheme.onSurfaceVariant),
-                  ),
-                ],
-              )
-            : Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: CircleAvatar(
-                    backgroundColor: colorScheme.surface.withValues(alpha: 0.8),
-                    radius: 16,
-                    child: Icon(
-                      Icons.edit_outlined,
-                      size: 16,
-                      color: colorScheme.onSurface,
+                    const SizedBox(height: 8),
+                    Text(
+                      strings.text(
+                        en: 'Add cover image (optional)',
+                        vi: 'Thêm ảnh bìa (tùy chọn)',
+                      ),
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                )
+              : Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: CircleAvatar(
+                      backgroundColor: colorScheme.surface.withValues(
+                        alpha: 0.8,
+                      ),
+                      radius: 16,
+                      child: Icon(
+                        Icons.edit_outlined,
+                        size: 16,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
                   ),
                 ),
-              ),
+        ),
       ),
     );
   }

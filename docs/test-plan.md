@@ -88,5 +88,5 @@ Mức lỗi: **Nghiêm trọng** (mất tiền, mất dữ liệu, lộ dữ li�
 | NFR-SEC-02 | — | `test_runtime_checks.py` | — |
 
 ## 6. Hiện trạng tự động hóa (30/12/2026)
-- Server: 101 test tích hợp trong 20 file (cập nhật 30/12/2026, gồm các test về tranh chấp chỗ cuối, xác nhận thanh toán trùng, khiếu nại, chi trả, chống chi trả trùng, đồng bộ thông tin lớp, tự hủy, xóa tài khoản, khóa token tài khoản đã xóa, sĩ số tối thiểu, số điện thoại, xác minh email, quên mật khẩu, trang pháp lý và khu vực admin). App: 103 test widget/unit trong 32 file (gồm kiểm tra màu chế độ tối, chọn nhiều/vuốt để xóa thông báo).
+- Server: 101 test tích hợp trong 20 file (cập nhật 30/12/2026, gồm các test về tranh chấp chỗ cuối, xác nhận thanh toán trùng, khiếu nại, chi trả, chống chi trả trùng, đồng bộ thông tin lớp, tự hủy, xóa tài khoản, khóa token tài khoản đã xóa, sĩ số tối thiểu, số điện thoại, xác minh email, quên mật khẩu, trang pháp lý và khu vực admin). App: 108 test widget/unit trong 33 file (gồm kiểm tra màu chế độ tối, chọn nhiều/vuốt để xóa thông báo, và `accessibility_standards_test.dart` chạy bộ guideline của Flutter: vùng bấm Android 48 / iOS 44, nhãn nút, tương phản chữ, phóng chữ 200%).
 - Chưa có: kiểm thử đầu-cuối tự động trên thiết bị (đề xuất `integration_test` + Firebase Test Lab), kiểm thử tải (k6/Locust, xem `scaling-roadmap.md`), kiểm thử với payOS sandbox trong CI.

@@ -8,11 +8,13 @@ import 'package:client/core/utils.dart';
 import 'package:client/features/auth/view/widgets/auth_gradient_button.dart';
 import 'package:client/features/auth/view/widgets/auth_logo.dart';
 import 'package:client/features/auth/view/widgets/auth_or_divider.dart';
+import 'package:client/features/auth/view/widgets/autofill_form.dart';
 import 'package:client/features/auth/view/widgets/auth_scroll_body.dart';
 import 'package:client/features/auth/view/widgets/custom_field.dart';
 import 'package:client/features/auth/view/widgets/google_sign_in_button.dart';
 import 'package:client/features/auth/viewmodel/auth_viewmodel.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -70,8 +72,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     return Scaffold(
       body: AuthScrollBody(
         isLoading: isLoading,
-        child: Form(
-          key: formKey,
+        child: AutofillForm(
+          formKey: formKey,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -144,6 +146,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               CustomField(
                 label: strings.name,
                 hintText: 'Nguyễn Văn A',
+                autofillHints: const [AutofillHints.name],
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.words,
                 controller: nameController,
                 requiredMessage: strings.requiredField(strings.name),
               ),
@@ -152,6 +157,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 label: strings.email,
                 hintText: 'ban@email.com',
                 keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
                 controller: emailController,
                 requiredMessage: strings.requiredField(strings.email),
               ),
@@ -164,6 +171,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 ),
                 controller: passwordController,
                 isObscureText: true,
+                autofillHints: const [AutofillHints.newPassword],
+                textInputAction: TextInputAction.done,
                 requiredMessage: strings.requiredField(strings.password),
               ),
               const SizedBox(height: 16),
@@ -180,6 +189,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     return;
                   }
                   if (formKey.currentState!.validate()) {
+                    TextInput.finishAutofillContext();
                     await ref
                         .read(authViewModelProvider.notifier)
                         .signUpUser(
@@ -213,18 +223,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 ),
               ],
               const SizedBox(height: 24),
-              GestureDetector(
-                onTap: () {
-                  context.go(AppRoutes.login);
-                },
-                child: RichText(
-                  text: TextSpan(
+              TextButton(
+                onPressed: () => context.go(AppRoutes.login),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text.rich(
+                  TextSpan(
                     text: strings.alreadyHaveAccount,
                     style: TextStyle(
-                      fontFamily: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.fontFamily,
                       fontSize: 15,
+                      fontWeight: FontWeight.w400,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     children: [
@@ -237,6 +244,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       ),
                     ],
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ),
             ],
@@ -354,6 +362,10 @@ class _TermsConsent extends StatelessWidget {
         Checkbox(
           key: signupTermsCheckboxKey,
           value: accepted,
+          semanticLabel: strings.text(
+            en: 'I agree to the Terms of use and Privacy policy',
+            vi: 'Tôi đồng ý với Điều khoản sử dụng và Chính sách bảo mật',
+          ),
           onChanged: (value) => onChanged(value ?? false),
         ),
         Expanded(
@@ -361,8 +373,11 @@ class _TermsConsent extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12),
             child: Wrap(
               children: [
-                Text(
-                  strings.text(en: 'I agree to the ', vi: 'Tôi đồng ý với '),
+                GestureDetector(
+                  onTap: () => onChanged(!accepted),
+                  child: Text(
+                    strings.text(en: 'I agree to the ', vi: 'Tôi đồng ý với '),
+                  ),
                 ),
                 InkWell(
                   onTap: () => LegalLinks.open(LegalLinks.terms),

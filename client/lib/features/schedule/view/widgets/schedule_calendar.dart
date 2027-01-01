@@ -124,110 +124,96 @@ class ScheduleCalendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
-    final maxHeight = (MediaQuery.sizeOf(context).height * 0.25)
-        .clamp(156.0, 220.0)
-        .toDouble();
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Container(
-        margin: margin,
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: cs.surfaceContainer,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: cs.outlineVariant),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SegmentedButton<ScheduleCalendarViewMode>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: WidgetStatePropertyAll(
-                  EdgeInsets.symmetric(horizontal: 10),
+    return Container(
+      margin: margin,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainer,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SegmentedButton<ScheduleCalendarViewMode>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              padding: WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 10),
+              ),
+            ),
+            segments: [
+              ButtonSegment(
+                value: ScheduleCalendarViewMode.week,
+                icon: const Icon(Icons.view_week_rounded, size: 18),
+                label: Text(strings.text(en: 'Week', vi: 'Tuần')),
+              ),
+              ButtonSegment(
+                value: ScheduleCalendarViewMode.month,
+                icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                label: Text(strings.text(en: 'Month', vi: 'Tháng')),
+              ),
+            ],
+            selected: {mode},
+            onSelectionChanged: (selection) => onModeChanged(selection.first),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              IconButton.filledTonal(
+                onPressed: () => onDateSelected(_shiftedDate(-1)),
+                icon: const Icon(Icons.chevron_left_rounded),
+                iconSize: 20,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 48,
+                ),
+                tooltip: strings.text(en: 'Previous period', vi: 'Kỳ trước'),
+              ),
+              Expanded(
+                child: Text(
+                  _periodLabel(strings),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
-              segments: [
-                ButtonSegment(
-                  value: ScheduleCalendarViewMode.week,
-                  icon: const Icon(Icons.view_week_rounded, size: 18),
-                  label: Text(strings.text(en: 'Week', vi: 'Tuần')),
+              IconButton.filledTonal(
+                onPressed: () => onDateSelected(_shiftedDate(1)),
+                icon: const Icon(Icons.chevron_right_rounded),
+                iconSize: 20,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 48,
                 ),
-                ButtonSegment(
-                  value: ScheduleCalendarViewMode.month,
-                  icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                  label: Text(strings.text(en: 'Month', vi: 'Tháng')),
-                ),
-              ],
-              selected: {mode},
-              onSelectionChanged: (selection) => onModeChanged(selection.first),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                IconButton.filledTonal(
-                  onPressed: () => onDateSelected(_shiftedDate(-1)),
-                  icon: const Icon(Icons.chevron_left_rounded),
-                  iconSize: 20,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 34,
-                    height: 34,
-                  ),
-                  tooltip: strings.text(en: 'Previous period', vi: 'Kỳ trước'),
-                ),
-                Expanded(
-                  child: Text(
-                    _periodLabel(strings),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                IconButton.filledTonal(
-                  onPressed: () => onDateSelected(_shiftedDate(1)),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                  iconSize: 20,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 34,
-                    height: 34,
-                  ),
-                  tooltip: strings.text(en: 'Next period', vi: 'Kỳ sau'),
-                ),
-                const SizedBox(width: 4),
-                IconButton.filledTonal(
-                  onPressed: () => onDateSelected(dateOnly(DateTime.now())),
-                  icon: const Icon(Icons.my_location_rounded),
-                  iconSize: 18,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 34,
-                    height: 34,
-                  ),
-                  tooltip: strings.text(en: 'Today', vi: 'Hôm nay'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            switch (mode) {
-              ScheduleCalendarViewMode.week => _buildWeekView(context, strings),
-              ScheduleCalendarViewMode.month => _buildMonthView(
-                context,
-                strings,
+                tooltip: strings.text(en: 'Next period', vi: 'Kỳ sau'),
               ),
-            },
-          ],
-        ),
+              const SizedBox(width: 4),
+              IconButton.filledTonal(
+                onPressed: () => onDateSelected(dateOnly(DateTime.now())),
+                icon: const Icon(Icons.my_location_rounded),
+                iconSize: 18,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 48,
+                ),
+                tooltip: strings.text(en: 'Today', vi: 'Hôm nay'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          switch (mode) {
+            ScheduleCalendarViewMode.week => _buildWeekView(context, strings),
+            ScheduleCalendarViewMode.month => _buildMonthView(context, strings),
+          },
+        ],
       ),
     );
   }
@@ -237,9 +223,9 @@ class ScheduleCalendar extends StatelessWidget {
     final today = dateOnly(DateTime.now());
     final days = List.generate(7, (index) => start.add(Duration(days: index)));
 
-    return SizedBox(
-      height: 50,
+    return IntrinsicHeight(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final day in days)
             Expanded(
@@ -297,24 +283,22 @@ class ScheduleCalendar extends StatelessWidget {
       );
     }
 
-    return SizedBox(
-      height: 54,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.zero,
-        itemCount: monthClassDates.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (context, index) {
-          final day = monthClassDates[index];
-          return _MonthClassDayChip(
-            strings: strings,
-            date: day,
-            classCount: classesForDate(classes, day).length,
-            isSelected: day == selected,
-            isToday: day == today,
-            onTap: () => onDateSelected(day),
-          );
-        },
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (index, day) in monthClassDates.indexed) ...[
+            if (index > 0) const SizedBox(width: 6),
+            _MonthClassDayChip(
+              strings: strings,
+              date: day,
+              classCount: classesForDate(classes, day).length,
+              isSelected: day == selected,
+              isToday: day == today,
+              onTap: () => onDateSelected(day),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -340,67 +324,93 @@ class _MonthClassDayChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final background = isSelected ? cs.error : cs.errorContainer;
-    final foreground = isSelected ? cs.onError : cs.onErrorContainer;
+    final background = isSelected ? cs.primary : cs.primaryContainer;
+    final foreground = isSelected ? cs.onPrimary : cs.onPrimaryContainer;
     final borderColor = isToday ? cs.primary : Colors.transparent;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: ValueKey(
-          'schedule-calendar-day-${ScheduleCalendar.dateKey(date)}',
-        ),
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          constraints: const BoxConstraints(minWidth: 58),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: borderColor, width: isToday ? 1.3 : 1),
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: _dayA11yLabel(strings, date, classCount, isToday),
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey(
+            'schedule-calendar-day-${ScheduleCalendar.dateKey(date)}',
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                strings.weekdayShortLabels[date.weekday - 1],
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: foreground,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  height: 1,
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            constraints: const BoxConstraints(minWidth: 58, minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: borderColor, width: isToday ? 1.3 : 1),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  strings.weekdayShortLabels[date.weekday - 1],
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: foreground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                '${date.day}',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w900,
-                  height: 1,
+                const SizedBox(height: 3),
+                Text(
+                  '${date.day}',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 1),
-              Text(
-                strings.classCount(classCount),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: foreground,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  height: 1,
+                const SizedBox(height: 1),
+                Text(
+                  strings.classCount(classCount),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: foreground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+String _dayA11yLabel(
+  AppStrings strings,
+  DateTime date,
+  int classCount,
+  bool isToday,
+) {
+  final weekday = strings.weekdayShortLabels[date.weekday - 1];
+  final day = strings.isVietnamese
+      ? '$weekday, ${date.day}/${date.month}'
+      : '$weekday, ${strings.monthLabels[date.month - 1]} ${date.day}';
+  final parts = [
+    if (isToday) strings.text(en: 'Today', vi: 'Hôm nay'),
+    day,
+    classCount > 0
+        ? strings.classCount(classCount)
+        : strings.text(en: 'no classes', vi: 'không có lớp'),
+  ];
+  return parts.join(', ');
 }
 
 class _CalendarDayCell extends StatelessWidget {
@@ -429,88 +439,97 @@ class _CalendarDayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final background = hasClass
-        ? (isSelected ? cs.error : cs.errorContainer)
-        : isToday
+    // Ngay dang chon: nen nhan dac. Ngay co lop: nen nhan nhat + cham.
+    // Hom nay: vien nhan. Khong dung mau loi (do) cho "co lop".
+    final background = isSelected
+        ? cs.primary
+        : hasClass
         ? cs.primaryContainer
         : Colors.transparent;
-    final foreground = hasClass
-        ? (isSelected ? cs.onError : cs.onErrorContainer)
-        : isToday
+    final foreground = isSelected
+        ? cs.onPrimary
+        : hasClass
         ? cs.onPrimaryContainer
         : inCurrentMonth
         ? cs.onSurface
-        : cs.onSurfaceVariant.withValues(alpha: 0.52);
-    final borderColor = hasClass && isSelected ? cs.error : Colors.transparent;
+        : cs.onSurfaceVariant;
+    final borderColor = isToday && !isSelected
+        ? cs.primary
+        : Colors.transparent;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: ValueKey(
-          'schedule-calendar-day-${ScheduleCalendar.dateKey(date)}',
-        ),
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          height: compact ? 50 : 72,
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 2 : 6,
-            vertical: compact ? 4 : 6,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: _dayA11yLabel(strings, date, classCount, isToday),
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey(
+            'schedule-calendar-day-${ScheduleCalendar.dateKey(date)}',
           ),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: borderColor,
-              width: hasClass && isSelected ? 1.4 : 1,
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            constraints: BoxConstraints(minHeight: compact ? 56 : 72),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 2 : 6,
+              vertical: compact ? 4 : 6,
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                strings.weekdayShortLabels[date.weekday - 1],
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: foreground,
-                  fontSize: compact ? 9 : null,
-                  fontWeight: FontWeight.w700,
-                  height: compact ? 1 : null,
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: borderColor, width: 1.5),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  strings.weekdayShortLabels[date.weekday - 1],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: foreground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    height: compact ? 1.1 : null,
+                  ),
                 ),
-              ),
-              SizedBox(height: compact ? 3 : 2),
-              Text(
-                '${date.day}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: foreground,
-                  fontSize: compact ? 14 : null,
-                  fontWeight: FontWeight.w900,
-                  height: compact ? 1 : null,
+                SizedBox(height: compact ? 3 : 2),
+                Text(
+                  '${date.day}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: foreground,
+                    fontSize: compact ? 15 : null,
+                    fontWeight: FontWeight.w800,
+                    height: compact ? 1.1 : null,
+                  ),
                 ),
-              ),
-              SizedBox(height: compact ? 1 : 2),
-              SizedBox(
-                height: compact ? 6 : 14,
-                child: hasClass
-                    ? compact
-                          ? _ClassDot(color: isSelected ? foreground : cs.error)
-                          : Text(
-                              strings.classCount(classCount),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    color: foreground,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            )
-                    : const SizedBox.shrink(),
-              ),
-            ],
+                SizedBox(height: compact ? 1 : 2),
+                SizedBox(
+                  height: compact ? 6 : null,
+                  child: hasClass
+                      ? compact
+                            ? _ClassDot(
+                                color: isSelected ? foreground : cs.primary,
+                              )
+                            : Text(
+                                strings.classCount(classCount),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: foreground,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
           ),
         ),
       ),

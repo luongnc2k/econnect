@@ -49,6 +49,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final semantics = tester.ensureSemantics();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      semantics.dispose();
+
       await tester.enterText(
         find.byType(TextFormField).at(0),
         'student@example.com',

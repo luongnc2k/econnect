@@ -282,7 +282,7 @@ class _OutlineBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           color: cs.onSurface,
           fontWeight: FontWeight.w600,
         ),

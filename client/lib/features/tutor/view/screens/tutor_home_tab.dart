@@ -255,63 +255,70 @@ class _TodayBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final first = classes.first;
+    // Che do toi: nen navy trung voi nen man hinh, nen nang len mot bac + vien.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Pallete.navy,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: Pallete.navySoft,
-                borderRadius: BorderRadius.circular(12),
+    return Material(
+      color: isDark ? Pallete.navySoft : Pallete.navy,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: isDark
+            ? BorderSide(color: Theme.of(context).colorScheme.outlineVariant)
+            : BorderSide.none,
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF2A3B55) : Pallete.navySoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.today_rounded,
+                  size: 22,
+                  color: Pallete.whiteColor,
+                ),
               ),
-              child: const Icon(
-                Icons.today_rounded,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Pallete.whiteColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${classSessionStartLabel(first)} · ${first.title}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFFC9D6E8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
                 size: 22,
                 color: Pallete.whiteColor,
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Pallete.whiteColor,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${classSessionStartLabel(first)} · ${first.title}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFFC9D6E8),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 22,
-              color: Pallete.whiteColor,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

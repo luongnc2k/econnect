@@ -321,9 +321,16 @@ class _TodayClassBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
     final start = session.startDateTime;
+    // Che do toi: nen navy trung voi nen man hinh, nen nang len mot bac + vien.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: Pallete.navy,
-      borderRadius: BorderRadius.circular(16),
+      color: isDark ? Pallete.navySoft : Pallete.navy,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: isDark
+            ? BorderSide(color: Theme.of(context).colorScheme.outlineVariant)
+            : BorderSide.none,
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -335,7 +342,7 @@ class _TodayClassBanner extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Pallete.navySoft,
+                  color: isDark ? _darkBannerIconBg : Pallete.navySoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
@@ -385,6 +392,8 @@ class _TodayClassBanner extends StatelessWidget {
     );
   }
 }
+
+const _darkBannerIconBg = Color(0xFF2A3B55);
 
 class _TopicGrid extends StatelessWidget {
   final Map<String, int> counts;

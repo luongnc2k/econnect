@@ -212,7 +212,7 @@ class _EnrollmentPill extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -258,7 +258,7 @@ class _ClassCodeCopy extends StatelessWidget {
             Text(
               code,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: cs.primary,
                 letterSpacing: 0.4,

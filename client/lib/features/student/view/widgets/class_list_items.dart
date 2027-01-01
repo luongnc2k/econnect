@@ -203,7 +203,7 @@ class ClassSeatBadge extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: tone.fg,
               ),
@@ -344,7 +344,7 @@ class ClassFeedCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: cs.primary,
                     letterSpacing: 0.3,
@@ -453,7 +453,7 @@ class ClassCompactTile extends StatelessWidget {
                       Text(
                         strings.text(en: '$duration min', vi: '$duration phút'),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: dimmed ? cs.onSurface : cs.onPrimaryContainer,
                         ),
                       ),

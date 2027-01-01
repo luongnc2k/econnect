@@ -21,25 +21,31 @@ class SectionHeaderWidget extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: onSurface,
+          Flexible(
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: onSurface,
+                ),
+              ),
             ),
           ),
           if (actionText != null)
-            GestureDetector(
-              onTap: onActionTap,
-              child: Text(
-                actionText!,
-                style: TextStyle(
+            TextButton(
+              onPressed: onActionTap,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: const TextStyle(
                   fontSize: 14,
-                  color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              child: Text(actionText!),
             ),
         ],
       ),

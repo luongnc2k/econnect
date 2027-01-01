@@ -18,7 +18,7 @@ class StatusBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           color: tone.fg,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,

@@ -1,7 +1,6 @@
 import 'package:client/core/localization/app_language.dart';
 import 'package:client/core/localization/language_controls.dart';
 import 'package:client/core/providers/theme_notifier.dart';
-import 'package:client/core/theme/app_pallete.dart';
 import 'package:client/features/notifications/view/widgets/notification_bell_button.dart';
 import 'package:client/features/notifications/viewmodel/notifications_controller.dart';
 import 'package:flutter/material.dart';
@@ -32,17 +31,30 @@ class HomeHeaderWidget extends ConsumerWidget {
 
     return Row(
       children: [
-        GestureDetector(
-          onTap: onAvatarTap,
-          child: CircleAvatar(
-            radius: 22,
-            backgroundColor: Pallete.primarySoft,
-            backgroundImage: avatarUrl != null && avatarUrl!.isNotEmpty
-                ? NetworkImage(avatarUrl!)
-                : null,
-            child: avatarUrl == null || avatarUrl!.isEmpty
-                ? Icon(Icons.person, color: Pallete.primary, size: 24)
-                : null,
+        Semantics(
+          button: onAvatarTap != null,
+          label: strings.text(en: 'My profile', vi: 'Hồ sơ của tôi'),
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: onAvatarTap,
+            customBorder: const CircleBorder(),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: CircleAvatar(
+                radius: 22,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                backgroundImage: avatarUrl != null && avatarUrl!.isNotEmpty
+                    ? NetworkImage(avatarUrl!)
+                    : null,
+                child: avatarUrl == null || avatarUrl!.isEmpty
+                    ? Icon(
+                        Icons.person,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        size: 24,
+                      )
+                    : null,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 12),

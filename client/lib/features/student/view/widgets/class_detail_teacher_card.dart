@@ -24,82 +24,84 @@ class ClassDetailTeacherCard extends StatelessWidget {
     final strings = AppStrings(Localizations.localeOf(context).languageCode);
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: context.status.success.container,
-              backgroundImage: avatarUrl != null && avatarUrl!.isNotEmpty
-                  ? NetworkImage(avatarUrl!)
-                  : null,
-              child: avatarUrl == null || avatarUrl!.isEmpty
-                  ? Text(
-                      initial,
-                      style: TextStyle(
-                        color: context.status.success.fg,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    )
-                  : null,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      ...List.generate(
-                        5,
-                        (i) => Icon(
-                          Icons.star_rounded,
-                          size: 12,
-                          color: i < (rating ?? 0).floor()
-                              ? const Color(0xFFFCC419)
-                              : cs.outlineVariant,
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        [
-                          if (rating != null) strings.ratingText(rating!),
-                          if (sessionCount != null)
-                            strings.sessionsTaughtText(sessionCount!),
-                        ].join(' · '),
+    return Material(
+      color: cs.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: context.status.success.container,
+                backgroundImage: avatarUrl != null && avatarUrl!.isNotEmpty
+                    ? NetworkImage(avatarUrl!)
+                    : null,
+                child: avatarUrl == null || avatarUrl!.isEmpty
+                    ? Text(
+                        initial,
                         style: TextStyle(
-                          fontSize: 11,
-                          color: cs.onSurfaceVariant,
+                          color: context.status.success.fg,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      )
+                    : null,
               ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: cs.onSurfaceVariant,
-            ),
-          ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        ...List.generate(
+                          5,
+                          (i) => Icon(
+                            Icons.star_rounded,
+                            size: 12,
+                            color: i < (rating ?? 0).floor()
+                                ? const Color(0xFFFCC419)
+                                : cs.outlineVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          [
+                            if (rating != null) strings.ratingText(rating!),
+                            if (sessionCount != null)
+                              strings.sessionsTaughtText(sessionCount!),
+                          ].join(' · '),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: cs.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );

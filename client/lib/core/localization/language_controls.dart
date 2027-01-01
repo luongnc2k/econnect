@@ -24,8 +24,6 @@ class LanguageSelector extends ConsumerWidget {
         ref.read(appLocaleProvider.notifier).setLanguage(selection.first);
       },
       style: const ButtonStyle(
-        visualDensity: VisualDensity.compact,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         padding: WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),

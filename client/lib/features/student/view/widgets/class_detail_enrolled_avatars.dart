@@ -87,26 +87,34 @@ class _AvatarCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: borderColor ?? Theme.of(context).scaffoldBackgroundColor,
-            width: 2,
+    return Semantics(
+      button: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: borderColor ?? Theme.of(context).scaffoldBackgroundColor,
+              width: 2,
+            ),
           ),
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: label.startsWith('+') ? 11 : 13,
-              fontWeight: FontWeight.w700,
-              color: textColor ?? Colors.white,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: label.startsWith('+') ? 12 : 13,
+                  fontWeight: FontWeight.w700,
+                  color: textColor ?? Colors.white,
+                ),
+              ),
             ),
           ),
         ),

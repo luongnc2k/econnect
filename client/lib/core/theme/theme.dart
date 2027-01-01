@@ -55,6 +55,8 @@ class AppTheme {
             fontSize: 13,
             color: textSecondary,
           ),
+          // Material 3 mac dinh 11px; toi thieu 12px theo ui-design.md.
+          labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 12),
         );
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),

@@ -41,13 +41,14 @@ Quy tắc:
 
 ## 4. Chữ, khoảng cách, thành phần
 - **Font:** Be Vietnam Pro (Regular 400, Medium 500, SemiBold 600, Bold 700), giấy phép SIL OFL.
-- **Cỡ chữ:** tiêu đề màn 24–26/700, tiêu đề thanh 19/700, tiêu đề thẻ 16–17/600, nội dung 14–15, chú thích 12–13. Không khóa `textScaler`.
+- **Cỡ chữ:** tiêu đề màn 24–26/700, tiêu đề thanh 19/700, tiêu đề thẻ 16–17/600, nội dung 14–15, chú thích 12–13. Nhỏ nhất 12 (theme đặt `labelSmall` = 12 thay cho 11 mặc định của Material 3). Không khóa `textScaler`, không dùng `RichText` (bỏ qua cỡ chữ hệ thống) mà dùng `Text.rich`.
 - **Bo góc:** nút và ô nhập 12, thẻ 16, banner 18, chip 18 (dạng viên thuốc), badge 10.
 - **Khoảng cách:** lưới 4 px; lề màn 20–24; khoảng giữa nhóm 14–18.
 - **Nút:** cao 52; chính (filled `primary`), phụ (viền `inputBorder`), chữ (text `primary`).
-- **Ô nhập:** nền trắng, viền 1 px, focus 1,5 px `primary`, nhãn phía trên ô.
+- **Ô nhập:** nền trắng, viền 1 px, focus 1,5 px `primary`, nhãn phía trên ô (gộp với ô qua `MergeSemantics`). Ô email/mật khẩu/mã có `autofillHints` (email, password, newPassword, oneTimeCode) và nằm trong `AutofillGroup`; ô mật khẩu có nút hiện/ẩn; phím Enter chuyển ô kế tiếp rồi gửi form.
 - **Thanh điều hướng dưới:** cao 72, indicator `primaryContainer`, nhãn 12.
-- **Trạng thái:** luôn có chữ (StatusBadge), không chỉ chấm màu.
+- **Trạng thái:** luôn có chữ (StatusBadge), không chỉ chấm màu. Màu đỏ (`error`) chỉ dành cho lỗi/hủy, không dùng để đánh dấu "có lớp" trên lịch.
+- **Lịch học:** ngày có lớp nền `primaryContainer` + chấm, ngày đang chọn nền `primary`, hôm nay viền `primary`; mỗi ô đọc được "T4, 6/5, 1 lớp"; nút chuyển kỳ 48 px; ô giãn theo cỡ chữ.
 - **Thẻ lớp (không ảnh bìa):** `ClassFeedCard` 220 px cho hàng ngang (chủ đề · trình độ, tên lớp 2 dòng, giáo viên ★, giờ, khu vực, học phí + nhãn sĩ số) và `ClassCompactTile` một dòng cho danh sách (khối giờ/thời lượng, tên, giáo viên ★, chủ đề · khu vực, học phí + nhãn). Nhãn sĩ số `ClassSeatBadge`: `x/y học viên` xanh; cam khi còn ≤ 2 chỗ; **Đã đủ x/x** xám navy có khóa; **Đã đăng ký** xanh có dấu tích; luôn có nhãn trợ năng ("4 trên 8 học viên đã đăng ký").
 
 ## 5. Khả năng tiếp cận (WCAG 2.2 AA)
@@ -57,12 +58,23 @@ Quy tắc:
 | 1.4.11 Tương phản thành phần ≥ 3:1 | Viền ô nhập, icon | Như trên |
 | 1.4.1 Không chỉ dùng màu | Badge có chữ; thông báo có tiêu đề | Review |
 | 1.4.4 Phóng to chữ | Không khóa text scale | Thử 200% |
-| 2.5.8 Vùng bấm ≥ 24×24 | Nút nhỏ nhất 34 px; khuyến nghị 44/48 | Review |
-| 4.1.2 Tên, vai trò | `tooltip` cho nút chỉ có icon; `Semantics` cho thẻ chọn | Review, TalkBack/VoiceOver |
+| 2.5.8 Vùng bấm ≥ 24×24 | Mọi nút ≥ 48 px (Material) / 44 pt (Apple HIG); không dùng `shrinkWrap`/`VisualDensity.compact` cho nút | `meetsGuideline(androidTapTargetGuideline)` trong test |
+| 4.1.2 Tên, vai trò | `tooltip` cho nút chỉ có icon; `Semantics` cho thẻ chọn; vùng bấm tự làm (`GestureDetector`) phải có `Semantics(button, label)` | `labeledTapTargetGuideline`, TalkBack/VoiceOver |
+| 1.3.5 Mục đích ô nhập | `autofillHints` cho email, tên, mật khẩu, mã | Test `accessibility_standards_test.dart` |
+| 3.3.8 Xác thực dễ tiếp cận | Cho phép trình quản lý mật khẩu điền và dán mã | Như trên |
 
-Còn hạn chế: ô tìm kiếm và header dính có chiều cao cố định, có thể cắt chữ khi phóng 200%.
+Còn hạn chế: ảnh bìa tạo lớp và avatar chữ cái có kích thước cố định (chữ tự thu nhỏ để không tràn).
 
 Rà soát 31/12/2026: chụp các màn ở cả hai chế độ. Đã sửa ở chế độ tối: khung sĩ số tối thiểu (chữ trắng trên nền cam nhạt), chip chủ đề đang chọn (navy trên nền navy, 1,09:1), nhãn trạng thái/thông báo màu cam, xanh lá (≈3:1), thẻ giảng viên nền trắng, chữ xám cố định ở hồ sơ. Ở cả hai chế độ: ô thông tin chi tiết lớp tràn chữ và nhãn cỡ 10px (nay 12px), link "Xem tất cả" đổi sang màu nhấn.
+
+Rà soát 01/01/2027 (Material 3, Apple HIG, WCAG 2.2 AA):
+- Lịch học: ngày có lớp dùng màu đỏ báo lỗi, chữ 9–10 px, nút 34 px, ô khóa chiều cao (cắt chữ khi phóng to), không có nhãn đọc màn hình. Đã đổi sang màu nhấn, chữ ≥ 12, nút 48, ô giãn theo nội dung, thêm nhãn.
+- Đăng nhập/đăng ký/quên mật khẩu: thêm tự điền, nút hiện/ẩn mật khẩu, phím Enter; link "Đăng ký"/"Đăng nhập" đổi từ `RichText` (không phóng chữ, không phải nút) sang `TextButton`; checkbox điều khoản có nhãn, bấm vào chữ cũng tick.
+- Chữ 11 px ở nhãn trạng thái, thẻ lớp, thẻ gia sư nâng lên 12; `labelSmall` 12.
+- Nút ngôn ngữ, Tuần/Tháng: bỏ thu gọn vùng bấm (40 → 48 px).
+- "Xem tất cả", avatar trang chủ, thẻ gia sư ở chi tiết lớp, avatar học viên, ảnh bìa tạo lớp: có vai trò nút và tên; thẻ có hiệu ứng khi bấm.
+- Banner "Lớp hôm nay" ở chế độ tối trùng màu nền: nâng lên `navySoft` + viền.
+- Ô tìm kiếm giãn theo cỡ chữ, phím bàn phím là "Tìm".
 
 ## 6. Chế độ sáng/tối
 Mặc định theo hệ thống (`ThemeMode.system`); nút chuyển ở header trang chủ; lựa chọn lưu ở `SharedPreferences` khóa `theme_mode`. Chế độ tối dùng nền navy, không dùng đen tuyệt đối; màu nhấn sáng hơn và chữ trên nút chính là navy.

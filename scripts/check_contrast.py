@@ -108,6 +108,9 @@ def main() -> int:
         ("Dark: on primary / primary button", p["backgroundColor"], dark_primary, 4.5),
         ("Dark: tag text / navy soft", dark_on_primary_container, p["navySoft"], 4.5),
         ("Dark: input border / card", p["darkInputBorder"], p["cardColor"], 3.0),
+        ("Dark: white / banner (navy soft)", p["whiteColor"], p["navySoft"], 4.5),
+        ("Dark: banner subtitle / navy soft", "#C9D6E8", p["navySoft"], 4.5),
+        ("Dark: banner icon / icon box", p["whiteColor"], "#2A3B55", 3.0),
         ("Dark: input border / background", p["darkInputBorder"], p["backgroundColor"], 3.0),
     ]
     # Mau trang thai (StatusColors) cho ca hai che do

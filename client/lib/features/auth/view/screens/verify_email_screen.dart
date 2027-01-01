@@ -118,6 +118,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
               key: verifyEmailCodeKey,
               controller: _codeController,
               keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.oneTimeCode],
               maxLength: 6,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
